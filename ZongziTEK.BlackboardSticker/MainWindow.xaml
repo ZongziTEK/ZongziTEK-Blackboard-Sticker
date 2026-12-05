@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:ZongziTEK.BlackboardSticker.ViewModels"
         xmlns:local="clr-namespace:ZongziTEK.BlackboardSticker"
+        xmlns:helpers="clr-namespace:ZongziTEK.BlackboardSticker.Helpers"
         mc:Ignorable="d"
         xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern" xmlns:ikw="http://schemas.inkore.net/lib/ui/wpf"
         Title="ZongziTEK 黑板贴" Height="1080" Width="960" 
@@ -14,6 +15,10 @@
         Drop="window_Drop" Activated="window_Activated" StateChanged="window_StateChanged"
         ui:ThemeManager.RequestedTheme="Light" AllowsTransparency="True"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel, IsDesignTimeCreatable=True}">
+
+    <Window.Resources>
+        <helpers:BindingProxy x:Key="WindowDataContext" Data="{Binding}"/>
+    </Window.Resources>
 
     <Grid Name="GridRoot">
         <Grid.LayoutTransform>
@@ -206,51 +211,92 @@
                             <RowDefinition/>
                             <RowDefinition Height="auto"/>
                         </Grid.RowDefinitions>
-                        <ui:ScrollViewerEx Name="ScrollViewerShowCurriculum" PanningMode="VerticalOnly" ScrollChanged="ScrollViewerShowCurriculum_ScrollChanged">
+                        <ui:ScrollViewerEx Name="ScrollViewerShowCurriculum"
+                                           PanningMode="VerticalOnly"
+                                           ScrollChanged="ScrollViewerShowCurriculum_ScrollChanged"
+                                           Visibility="{Binding Timetable.IsCurriculumEditing, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                             <Grid Margin="16">
-                                <TextBlock Visibility="Collapsed" Name="textBlockCurriculum" TextWrapping="Wrap" FontSize="28" Foreground="{DynamicResource ForegroundColor}" TextAlignment="Center"/>
-                                <ikw:SimpleStackPanel Name="StackPanelShowTimetable" Spacing="4">
-                                    <ikw:SimpleStackPanel.LayoutTransform>
-                                        <ScaleTransform x:Name="ScaleTimetable"/>
-                                    </ikw:SimpleStackPanel.LayoutTransform>
-                                </ikw:SimpleStackPanel>
-                                <Label Name="LabelNoClass" 
-                                       Content="无课程"
+                                <TextBlock TextWrapping="Wrap"
+                                           FontSize="{Binding Settings.TimetableSettings.FontSize}"
+                                           Foreground="{DynamicResource ForegroundColor}"
+                                           TextAlignment="Center"
+                                           Text="{Binding Timetable.CurriculumText}"
+                                           Visibility="{Binding Timetable.IsCurriculumMode, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                                <ItemsControl Name="ItemsControlShowTimetable"
+                                              ItemsSource="{Binding Timetable.Lessons}"
+                                              Visibility="{Binding Timetable.IsStructuredMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <ItemsControl.LayoutTransform>
+                                        <ScaleTransform x:Name="ScaleTimetable"
+                                                        ScaleX="{Binding Timetable.Scale}"
+                                                        ScaleY="{Binding Timetable.Scale}"/>
+                                    </ItemsControl.LayoutTransform>
+                                    <ItemsControl.ItemContainerStyle>
+                                        <Style TargetType="{x:Type ContentPresenter}">
+                                            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+                                        </Style>
+                                    </ItemsControl.ItemContainerStyle>
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <ikw:SimpleStackPanel Spacing="4"/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <local:TimetableLesson Subject="{Binding Subject}"
+                                                                   Time="{Binding TimeText}"
+                                                                   IsActive="{Binding IsActive}">
+                                                <local:TimetableLesson.Style>
+                                                    <Style TargetType="{x:Type local:TimetableLesson}">
+                                                        <Setter Property="Margin" Value="0"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSplitBelow}" Value="True">
+                                                                <Setter Property="Margin" Value="0,0,0,8"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </local:TimetableLesson.Style>
+                                            </local:TimetableLesson>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Label Content="无课程"
                                        FontSize="18"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Center"
                                        Opacity="0.6"
-                                       Visibility="Collapsed"
+                                       Visibility="{Binding Timetable.HasNoLessons, Converter={StaticResource BoolToVisibilityConverter}}"
                                        d:Visibility="Visible"/>
                             </Grid>
                         </ui:ScrollViewerEx>
-                        <ui:ScrollViewerEx x:Name="ScrollViewerCurriculum" Visibility="Collapsed" PanningMode="VerticalOnly">
+                        <ui:ScrollViewerEx x:Name="ScrollViewerCurriculum"
+                                           PanningMode="VerticalOnly"
+                                           Visibility="{Binding Timetable.IsCurriculumEditing, Converter={StaticResource BoolToVisibilityConverter}}">
                             <ikw:SimpleStackPanel Spacing="8" Margin="24">
                                 <TextBlock Text="编辑课程表" FontSize="36" Foreground="{DynamicResource ForegroundColor}"/>
                                 <TextBlock Text="在文本框内输入课程，可回车换行，建议一行一节课" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}"/>
                                 <TextBlock Text="周一" FontSize="24" Foreground="{DynamicResource ForegroundColor}"/>
-                                <TextBox x:Name="textBoxMonday" AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}"/>
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}" Text="{Binding Timetable.Curriculums.Monday.Curriculums, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                                 <TextBlock Text="周二" FontSize="24" Foreground="{DynamicResource ForegroundColor}"/>
-                                <TextBox x:Name="textBoxTuesday" AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}"/>
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}" Text="{Binding Timetable.Curriculums.Tuesday.Curriculums, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                                 <TextBlock Text="周三" FontSize="24" Foreground="{DynamicResource ForegroundColor}"/>
-                                <TextBox x:Name="textBoxWednesday" AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}"/>
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}" Text="{Binding Timetable.Curriculums.Wednesday.Curriculums, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                                 <TextBlock Text="周四" FontSize="24" Foreground="{DynamicResource ForegroundColor}"/>
-                                <TextBox x:Name="textBoxThursday" AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}"/>
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}" Text="{Binding Timetable.Curriculums.Thursday.Curriculums, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                                 <TextBlock Text="周五" FontSize="24" Foreground="{DynamicResource ForegroundColor}"/>
-                                <TextBox x:Name="textBoxFriday" AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}"/>
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}" Text="{Binding Timetable.Curriculums.Friday.Curriculums, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                                 <TextBlock Text="周六" FontSize="24" Foreground="{DynamicResource ForegroundColor}"/>
-                                <TextBox x:Name="textBoxSaturday" AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}"/>
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}" Text="{Binding Timetable.Curriculums.Saturday.Curriculums, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                                 <TextBlock Text="周日" FontSize="24" Foreground="{DynamicResource ForegroundColor}"/>
-                                <TextBox x:Name="textBoxSunday" AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}"/>
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}" Text="{Binding Timetable.Curriculums.Sunday.Curriculums, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
 
                                 <TextBlock Text="临时" FontSize="24" Foreground="{DynamicResource ForegroundColor}"/>
-                                <TextBox x:Name="textBoxTempCurriculums" AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}"/>
+                                <TextBox AcceptsReturn="True" TextWrapping="Wrap" FontSize="16" Foreground="{DynamicResource ForegroundColor}" Text="{Binding Timetable.Curriculums.Temp.Curriculums, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
                             </ikw:SimpleStackPanel>
                         </ui:ScrollViewerEx>
                         <Border Grid.Row="1" Height="40" Margin="8" CornerRadius="4" VerticalAlignment="Bottom" Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
@@ -259,25 +305,60 @@
                                            VerticalAlignment="Center" 
                                            Margin="8,0" 
                                            FontSize="20"/>
-                                <Button x:Name="saveCurriculumButton" Click="saveCurriculumButton_Click" Width="32" Height="32" Padding="0" Background="#00000000" BorderThickness="0" HorizontalAlignment="Right" Margin="8,0" Visibility="Collapsed">
+                                <Button Command="{Binding Timetable.SaveCurriculumCommand}"
+                                        Width="32" Height="32" Padding="0"
+                                        Background="#00000000" BorderThickness="0"
+                                        HorizontalAlignment="Right" Margin="8,0"
+                                        Visibility="{Binding Timetable.IsCurriculumEditing, Converter={StaticResource BoolToVisibilityConverter}}">
                                     <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.Save_20_Regular}" FontSize="24"/>
                                 </Button>
-                                <Button Name="editCurriculumButton" BorderThickness="0" Background="#00000000" Foreground="{DynamicResource ForegroundColor}"
-                                            Width="32" Height="32" Padding="0" HorizontalAlignment="Right" Margin="8,0">
+                                <Button BorderThickness="0" Background="#00000000" Foreground="{DynamicResource ForegroundColor}"
+                                            Width="32" Height="32" Padding="0" HorizontalAlignment="Right" Margin="8,0"
+                                            Visibility="{Binding Timetable.IsCurriculumEditing, Converter={StaticResource InverseBoolToVisibilityConverter}}">
                                     <ui:FontIcon Icon="{x:Static ui:FluentSystemIcons.MoreHorizontal_20_Regular}" FontSize="24"/>
                                     <ui:FlyoutService.Flyout>
                                         <ui:MenuFlyout>
-                                            <MenuItem Name="MenuChooseTimetableToShow" Header="选择要展示的课表">
-                                                <MenuItem Name="MenuItemShowMondayTimetable" IsCheckable="True" Header="周一" Click="MenuItemShowMondayTimetable_Click"/>
-                                                <MenuItem Name="MenuItemShowTuesdayTimetable" IsCheckable="True" Header="周二" Click="MenuItemShowTuesdayTimetable_Click"/>
-                                                <MenuItem Name="MenuItemShowWednesdayTimetable" IsCheckable="True" Header="周三" Click="MenuItemShowWednesdayTimetable_Click"/>
-                                                <MenuItem Name="MenuItemShowThursdayTimetable" IsCheckable="True" Header="周四" Click="MenuItemShowThursdayTimetable_Click"/>
-                                                <MenuItem Name="MenuItemShowFridayTimetable" IsCheckable="True" Header="周五" Click="MenuItemShowFridayTimetable_Click"/>
-                                                <MenuItem Name="MenuItemShowSaturdayTimetable" IsCheckable="True" Header="周六" Click="MenuItemShowSaturdayTimetable_Click"/>
-                                                <MenuItem Name="MenuItemShowSundayTimetable" IsCheckable="True" Header="周日" Click="MenuItemShowSundayTimetable_Click"/>
-                                                <MenuItem Name="MenuItemShowTempTimetable" IsCheckable="True" Header="临时" Click="MenuItemShowTempTimetable_Click"/>
+                                            <MenuItem Name="MenuChooseTimetableToShow"
+                                                      Header="选择要展示的课表"
+                                                      IsEnabled="{Binding Data.Timetable.IsDaySelectionEnabled, Source={StaticResource WindowDataContext}}">
+                                                <MenuItem IsCheckable="True" Header="周一"
+                                                          IsChecked="{Binding Data.Timetable.IsMondaySelected, Source={StaticResource WindowDataContext}, Mode=OneWay}"
+                                                          Command="{Binding Data.Timetable.SelectDayCommand, Source={StaticResource WindowDataContext}}"
+                                                          CommandParameter="1"/>
+                                                <MenuItem IsCheckable="True" Header="周二"
+                                                          IsChecked="{Binding Data.Timetable.IsTuesdaySelected, Source={StaticResource WindowDataContext}, Mode=OneWay}"
+                                                          Command="{Binding Data.Timetable.SelectDayCommand, Source={StaticResource WindowDataContext}}"
+                                                          CommandParameter="2"/>
+                                                <MenuItem IsCheckable="True" Header="周三"
+                                                          IsChecked="{Binding Data.Timetable.IsWednesdaySelected, Source={StaticResource WindowDataContext}, Mode=OneWay}"
+                                                          Command="{Binding Data.Timetable.SelectDayCommand, Source={StaticResource WindowDataContext}}"
+                                                          CommandParameter="3"/>
+                                                <MenuItem IsCheckable="True" Header="周四"
+                                                          IsChecked="{Binding Data.Timetable.IsThursdaySelected, Source={StaticResource WindowDataContext}, Mode=OneWay}"
+                                                          Command="{Binding Data.Timetable.SelectDayCommand, Source={StaticResource WindowDataContext}}"
+                                                          CommandParameter="4"/>
+                                                <MenuItem IsCheckable="True" Header="周五"
+                                                          IsChecked="{Binding Data.Timetable.IsFridaySelected, Source={StaticResource WindowDataContext}, Mode=OneWay}"
+                                                          Command="{Binding Data.Timetable.SelectDayCommand, Source={StaticResource WindowDataContext}}"
+                                                          CommandParameter="5"/>
+                                                <MenuItem IsCheckable="True" Header="周六"
+                                                          IsChecked="{Binding Data.Timetable.IsSaturdaySelected, Source={StaticResource WindowDataContext}, Mode=OneWay}"
+                                                          Command="{Binding Data.Timetable.SelectDayCommand, Source={StaticResource WindowDataContext}}"
+                                                          CommandParameter="6"/>
+                                                <MenuItem IsCheckable="True" Header="周日"
+                                                          IsChecked="{Binding Data.Timetable.IsSundaySelected, Source={StaticResource WindowDataContext}, Mode=OneWay}"
+                                                          Command="{Binding Data.Timetable.SelectDayCommand, Source={StaticResource WindowDataContext}}"
+                                                          CommandParameter="0"/>
+                                                <MenuItem IsCheckable="True" Header="临时"
+                                                          IsChecked="{Binding Data.Timetable.IsTempSelected, Source={StaticResource WindowDataContext}, Mode=OneWay}"
+                                                          Command="{Binding Data.Timetable.SelectDayCommand, Source={StaticResource WindowDataContext}}"
+                                                          CommandParameter="7"/>
                                             </MenuItem>
-                                            <MenuItem Name="MenuItemTimetableAutoScroll" Header="自动滚动" IsCheckable="True" Click="MenuItemTimetableAutoScroll_Click" IsChecked="True"/>
+                                            <MenuItem Name="MenuItemTimetableAutoScroll"
+                                                      Header="自动滚动"
+                                                      IsCheckable="True"
+                                                      Click="MenuItemTimetableAutoScroll_Click"
+                                                      IsChecked="{Binding Data.Timetable.IsAutoScrollEnabled, Source={StaticResource WindowDataContext}, Mode=TwoWay}"/>
                                             <MenuItem Header="编辑" Click="editCurriculumButton_Click"/>
                                         </ui:MenuFlyout>
                                     </ui:FlyoutService.Flyout>

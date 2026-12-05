@@ -9,6 +9,7 @@ namespace ZongziTEK.BlackboardSticker.Services
     {
         private readonly SettingsService _settingsService;
         private readonly TimetableService _timetableService;
+        private readonly TimetableNotificationService _timetableNotificationService;
         private readonly DispatcherTimer _timer;
 
         private bool _isRunning;
@@ -21,16 +22,15 @@ namespace ZongziTEK.BlackboardSticker.Services
         public bool IsRunning => _isRunning;
 
         public event EventHandler<TimetableScheduleStateChangedEventArgs> StateChanged;
-        public event EventHandler<TimetableLessonEventArgs> LessonStarting;
-        public event EventHandler<TimetableLessonEventArgs> LessonEnded;
-        public event EventHandler<TimetableLessonEventArgs> LastLessonEnded;
 
         public TimetableSchedulerService(
             SettingsService settingsService,
-            TimetableService timetableService)
+            TimetableService timetableService,
+            TimetableNotificationService timetableNotificationService)
         {
             _settingsService = settingsService;
             _timetableService = timetableService;
+            _timetableNotificationService = timetableNotificationService;
 
             _timer = new DispatcherTimer();
             _timer.Tick += Timer_Tick;
@@ -56,6 +56,19 @@ namespace ZongziTEK.BlackboardSticker.Services
         private void TimetableService_TimetableChanged(object sender, EventArgs e)
         {
             ResetState();
+            UpdateRunningState();
+        }
+
+        public void UpdateRunningState()
+        {
+            if (_timetableService.IsStructuredMode)
+            {
+                Start();
+            }
+            else
+            {
+                Stop();
+            }
         }
 
         private void ResetState()
@@ -171,17 +184,14 @@ namespace ZongziTEK.BlackboardSticker.Services
             {
                 if (_lessonIndex + 1 < lessons.Count)
                 {
-                    LessonEnded?.Invoke(
-                        this,
-                        new TimetableLessonEventArgs(
-                            lessons[_lessonIndex],
-                            lessons[_lessonIndex + 1]));
+                    _timetableNotificationService.ShowClassOverNotification(
+                        lessons[_lessonIndex],
+                        lessons[_lessonIndex + 1]);
                 }
                 else
                 {
-                    LastLessonEnded?.Invoke(
-                        this,
-                        new TimetableLessonEventArgs(lessons[_lessonIndex]));
+                    _timetableNotificationService.ShowLastClassOverNotification(
+                        lessons[_lessonIndex].IsStrongClassOverNotificationEnabled);
                 }
             }
 
@@ -190,9 +200,8 @@ namespace ZongziTEK.BlackboardSticker.Services
                 currentTime == lessons[_lessonIndex + 1].StartTime -
                     TimeSpan.FromSeconds(_settingsService.Settings.TimetableSettings.BeginNotificationTime))
             {
-                LessonStarting?.Invoke(
-                    this,
-                    new TimetableLessonEventArgs(lessons[_lessonIndex + 1]));
+                _timetableNotificationService.ShowClassBeginPreNotification(
+                    lessons[_lessonIndex + 1]);
             }
         }
 
@@ -237,18 +246,6 @@ namespace ZongziTEK.BlackboardSticker.Services
         public TimetableScheduleStateChangedEventArgs(TimetableScheduleState state)
         {
             State = state;
-        }
-    }
-
-    public sealed class TimetableLessonEventArgs : EventArgs
-    {
-        public Lesson Lesson { get; }
-        public Lesson NextLesson { get; }
-
-        public TimetableLessonEventArgs(Lesson lesson, Lesson nextLesson = null)
-        {
-            Lesson = lesson;
-            NextLesson = nextLesson;
         }
     }
 }

@@ -1,19 +1,5 @@
-﻿using iNKORE.UI.WPF.Modern;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
-using ZongziTEK.BlackboardSticker.Helpers;
 
 namespace ZongziTEK.BlackboardSticker
 {
@@ -25,24 +11,6 @@ namespace ZongziTEK.BlackboardSticker
         public TimetableLesson()
         {
             InitializeComponent();
-        }
-
-        private void UserControl_Loaded(object sender, RoutedEventArgs e)
-        {
-            if (IsActive) Activate();
-            else Deactivate();
-        }
-
-        public void Activate()
-        {
-            ControlsHelper.SetDynamicResource(BorderActiveIndicator, Border.BackgroundProperty, ThemeKeys.AccentButtonBackgroundKey);
-            if (!IsActive) IsActive = true;
-        }
-
-        public void Deactivate()
-        {
-            BorderActiveIndicator.Background = new SolidColorBrush(Color.FromArgb(153, 85, 85, 85));
-            if (IsActive) IsActive = false;
         }
 
         public string Subject

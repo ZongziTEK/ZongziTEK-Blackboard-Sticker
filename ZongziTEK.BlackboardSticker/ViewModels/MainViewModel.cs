@@ -9,13 +9,15 @@ namespace ZongziTEK.BlackboardSticker.ViewModels
     public partial class MainViewModel : ObservableObject
     {
         public Settings Settings { get; }
+        public TimetableViewModel Timetable { get; }
 
         [ObservableProperty]
         private string _currentTime;
 
-        public MainViewModel(SettingsService settingsService)
+        public MainViewModel(SettingsService settingsService, TimetableViewModel timetable)
         {
             Settings = settingsService.Settings;
+            Timetable = timetable;
 
             var clockTimer = new DispatcherTimer()
             {

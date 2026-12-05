@@ -10,9 +10,11 @@ namespace ZongziTEK.BlackboardSticker
         {
             services.AddSingleton<SettingsService>();
             services.AddSingleton<TimetableService>();
+            services.AddSingleton<TimetableNotificationService>();
             services.AddSingleton<TimetableSchedulerService>();
             services.AddSingleton<ClassIslandConnectorService>();
             services.AddSingleton<ServiceManager>();
+            services.AddSingleton<TimetableViewModel>();
             services.AddTransient<MainViewModel>();
             services.AddSingleton<MainWindow>();
         }

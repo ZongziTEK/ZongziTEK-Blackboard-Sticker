@@ -6,7 +6,7 @@
              xmlns:ui="http://schemas.inkore.net/lib/ui/wpf/modern" xmlns:ikw="http://schemas.inkore.net/lib/ui/wpf"
              xmlns:local="clr-namespace:ZongziTEK.BlackboardSticker"
              mc:Ignorable="d" 
-             d:DesignHeight="44" d:DesignWidth="200" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Loaded="UserControl_Loaded" Height="44">
+             d:DesignHeight="44" d:DesignWidth="200" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Height="44">
     <Grid>
         <Grid>
             <Border Background="{DynamicResource {x:Static ui:ThemeKeys.CardBackgroundFillColorDefaultBrushKey}}" 
@@ -19,7 +19,18 @@
                     </Grid.ColumnDefinitions>
                     <Border x:Name="BorderActiveIndicator" Grid.Column="0" 
                             CornerRadius="2" Width="4" 
-                            Background="#99555555" Margin="8"/>
+                            Margin="8">
+                        <Border.Style>
+                            <Style TargetType="{x:Type Border}">
+                                <Setter Property="Background" Value="#99555555"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsActive, RelativeSource={RelativeSource AncestorType={x:Type local:TimetableLesson}}}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource {x:Static ui:ThemeKeys.AccentButtonBackgroundKey}}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
                     <Viewbox Grid.Column="1" 
                              HorizontalAlignment="Left" VerticalAlignment="Center" 
                              Margin="2,6">

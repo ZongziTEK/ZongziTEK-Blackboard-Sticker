@@ -109,12 +109,8 @@ namespace ZongziTEK.BlackboardSticker
             _frameInfoNavigationTimer.Start();
 
             // 课程表
-            _timetableService.TimetableChanged += TimetableService_TimetableChanged;
             _timetableScheduler.StateChanged += TimetableScheduler_StateChanged;
-            _timetableScheduler.LessonStarting += TimetableScheduler_LessonStarting;
-            _timetableScheduler.LessonEnded += TimetableScheduler_LessonEnded;
-            _timetableScheduler.LastLessonEnded += TimetableScheduler_LastLessonEnded;
-            ApplyTimetable();
+            _timetableScheduler.UpdateRunningState();
 
             // 颜色主题
             SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
@@ -971,162 +967,7 @@ namespace ZongziTEK.BlackboardSticker
 
         #region Timetable & Curriculum
 
-        private void TimetableService_TimetableChanged(object sender, EventArgs e)
-        {
-            if (!Dispatcher.CheckAccess())
-            {
-                Dispatcher.BeginInvoke(new Action(ApplyTimetable));
-                return;
-            }
-
-            ApplyTimetable();
-        }
-
-        private void ApplyTimetable()
-        {
-            if (_timetableService.IsStructuredMode)
-            {
-                PresentTimetable(_timetableService.CurrentLessons);
-
-                textBlockCurriculum.Visibility = Visibility.Collapsed;
-                StackPanelShowTimetable.Visibility = Visibility.Visible;
-                MenuChooseTimetableToShow.IsEnabled = _timetableService.IsDaySelectionEnabled;
-                MenuItemTimetableAutoScroll.IsChecked = true;
-
-                _timetableScheduler.Start();
-            }
-            else
-            {
-                LoadCurriculum();
-
-                textBlockCurriculum.Visibility = Visibility.Visible;
-                StackPanelShowTimetable.Visibility = Visibility.Collapsed;
-                MenuItemTimetableAutoScroll.IsChecked = false;
-
-                _timetableScheduler.Stop();
-            }
-
-            CheckTimetableMenuItems();
-        }
-
-        private void MenuItemShowMondayTimetable_Click(object sender, RoutedEventArgs e)
-        {
-            _timetableService.SelectDay(1);
-        }
-
-        private void MenuItemShowTuesdayTimetable_Click(object sender, RoutedEventArgs e)
-        {
-            _timetableService.SelectDay(2);
-        }
-
-        private void MenuItemShowWednesdayTimetable_Click(object sender, RoutedEventArgs e)
-        {
-            _timetableService.SelectDay(3);
-        }
-
-        private void MenuItemShowThursdayTimetable_Click(object sender, RoutedEventArgs e)
-        {
-            _timetableService.SelectDay(4);
-        }
-
-        private void MenuItemShowFridayTimetable_Click(object sender, RoutedEventArgs e)
-        {
-            _timetableService.SelectDay(5);
-        }
-
-        private void MenuItemShowSaturdayTimetable_Click(object sender, RoutedEventArgs e)
-        {
-            _timetableService.SelectDay(6);
-        }
-
-        private void MenuItemShowSundayTimetable_Click(object sender, RoutedEventArgs e)
-        {
-            _timetableService.SelectDay(0);
-        }
-
-        private void MenuItemShowTempTimetable_Click(object sender, RoutedEventArgs e)
-        {
-            _timetableService.SelectDay(7);
-        }
-
-        private void CheckTimetableMenuItems() // 通过菜单项的 IsChecked 状态来告知用户正在展示哪个课表
-        {
-            foreach (MenuItem menuItem in MenuChooseTimetableToShow.Items)
-            {
-                menuItem.IsChecked = false;
-            }
-
-            switch (_timetableService.SelectedDayIndex)
-            {
-                case 1: // 周一
-                    MenuItemShowMondayTimetable.IsChecked = true;
-                    break;
-                case 2: // 周二
-                    MenuItemShowTuesdayTimetable.IsChecked = true;
-                    break;
-                case 3: // 周三
-                    MenuItemShowWednesdayTimetable.IsChecked = true;
-                    break;
-                case 4: // 周四
-                    MenuItemShowThursdayTimetable.IsChecked = true;
-                    break;
-                case 5: // 周五
-                    MenuItemShowFridayTimetable.IsChecked = true;
-                    break;
-                case 6: // 周六
-                    MenuItemShowSaturdayTimetable.IsChecked = true;
-                    break;
-                case 0: // 周日
-                    MenuItemShowSundayTimetable.IsChecked = true;
-                    break;
-                case 7: // 临时
-                    MenuItemShowTempTimetable.IsChecked = true;
-                    break;
-            }
-        }
-
         #region Curriculum
-        private void SaveCurriculum()
-        {
-            _timetableService.SaveCurriculums(new Curriculums
-            {
-                Monday = new Monday { Curriculums = textBoxMonday.Text },
-                Tuesday = new Tuesday { Curriculums = textBoxTuesday.Text },
-                Wednesday = new Wednesday { Curriculums = textBoxWednesday.Text },
-                Thursday = new Thursday { Curriculums = textBoxThursday.Text },
-                Friday = new Friday { Curriculums = textBoxFriday.Text },
-                Saturday = new Saturday { Curriculums = textBoxSaturday.Text },
-                Sunday = new Sunday { Curriculums = textBoxSunday.Text },
-                Temp = new Temp { Curriculums = textBoxTempCurriculums.Text }
-            });
-        }
-
-        private void LoadCurriculum()
-        {
-            Curriculums curriculums = _timetableService.Curriculums;
-
-            textBoxMonday.Text = curriculums.Monday?.Curriculums;
-            textBoxTuesday.Text = curriculums.Tuesday?.Curriculums;
-            textBoxWednesday.Text = curriculums.Wednesday?.Curriculums;
-            textBoxThursday.Text = curriculums.Thursday?.Curriculums;
-            textBoxFriday.Text = curriculums.Friday?.Curriculums;
-            textBoxSaturday.Text = curriculums.Saturday?.Curriculums;
-            textBoxSunday.Text = curriculums.Sunday?.Curriculums;
-            textBoxTempCurriculums.Text = curriculums.Temp?.Curriculums;
-
-            textBlockCurriculum.FontSize = _settingsService.Settings.TimetableSettings.FontSize;
-            textBlockCurriculum.Text = _timetableService.CurrentCurriculumText;
-
-            if (textBlockCurriculum.Text.Trim() == string.Empty)
-            {
-                LabelNoClass.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                LabelNoClass.Visibility = Visibility.Collapsed;
-            }
-        }
-
         private bool _isTimetableEditorOpen = false;
 
         private void editCurriculumButton_Click(object sender, RoutedEventArgs e)
@@ -1143,11 +984,7 @@ namespace ZongziTEK.BlackboardSticker
             }
             else
             {
-                ScrollViewerShowCurriculum.Visibility = Visibility.Collapsed;
-                editCurriculumButton.Visibility = Visibility.Collapsed;
-
-                saveCurriculumButton.Visibility = Visibility.Visible;
-                ScrollViewerCurriculum.Visibility = Visibility.Visible;
+                _viewModel.Timetable.BeginCurriculumEditingCommand.Execute(null);
             }
         }
 
@@ -1156,205 +993,24 @@ namespace ZongziTEK.BlackboardSticker
             _timetableService.Refresh();
             _isTimetableEditorOpen = false;
         }
-
-        private void saveCurriculumButton_Click(object sender, RoutedEventArgs e)
-        {
-            SaveCurriculum();
-
-            ScrollViewerShowCurriculum.Visibility = Visibility.Visible;
-            editCurriculumButton.Visibility = Visibility.Visible;
-
-            saveCurriculumButton.Visibility = Visibility.Collapsed;
-            ScrollViewerCurriculum.Visibility = Visibility.Collapsed;
-
-            _timetableService.Refresh();
-        }
         #endregion
 
         #region Timetable
         private int _lastLessonIndex = -1;
 
-        private void PresentTimetable(IReadOnlyList<Lesson> timetable)
-        {
-            StackPanelShowTimetable.Children.Clear();
-            if (timetable == null || timetable.Count == 0)
-            {
-                LabelNoClass.Visibility = Visibility.Visible;
-            }
-            else
-            {
-                LabelNoClass.Visibility = Visibility.Collapsed;
-
-                foreach (Lesson lesson in timetable)
-                {
-                    TimetableLesson timetableLesson = new()
-                    {
-                        Subject = lesson.Subject,
-                        Time = lesson.StartTime.ToString(@"hh\:mm")
-                    };
-                    if (lesson.IsSplitBelow)
-                    {
-                        timetableLesson.Margin = new Thickness(0, 0, 0, 8);
-                    }
-
-                    StackPanelShowTimetable.Children.Add(timetableLesson);
-                }
-            }
-
-            double scale = (0.5 / 16) * _settingsService.Settings.TimetableSettings.FontSize + (1 - (0.5 / 16) * 24);
-            if (scale < 0.5) scale = 0.5;
-            else if (scale > 1.6) scale = 1.6;
-            ScaleTimetable.ScaleX = scale;
-            ScaleTimetable.ScaleY = scale;
-        }
-
         private void TimetableScheduler_StateChanged(
             object sender,
             TimetableScheduleStateChangedEventArgs e)
         {
-            IReadOnlyList<Lesson> lessons = _timetableService.CurrentLessons;
-            if (lessons == null ||
-                lessons.Count == 0 ||
-                StackPanelShowTimetable.Children.Count == 0)
-            {
-                return;
-            }
+            int lessonIndex = e.State.LessonIndex;
 
-            TimetableScheduleState state = e.State;
-
-            foreach (TimetableLesson timetableLesson in StackPanelShowTimetable.Children)
-            {
-                int index = StackPanelShowTimetable.Children.IndexOf(timetableLesson);
-
-                if (index == state.HighlightIndex)
-                {
-                    timetableLesson.Activate();
-                    if (state.IsInClass)
-                    {
-                        TimeSpan timeLeft = state.TimeLeft;
-                        timetableLesson.Time = timeLeft.Hours == 0
-                            ? timeLeft.ToString(@"mm\:ss")
-                            : timeLeft.ToString(@"hh\:mm\:ss");
-                    }
-                }
-                else
-                {
-                    timetableLesson.Deactivate();
-                    if (index < lessons.Count)
-                    {
-                        timetableLesson.Time = lessons[index].StartTime.ToString(@"hh\:mm");
-                    }
-                }
-            }
-
-            if (state.LessonIndex != _lastLessonIndex) ScrollToCurrentLesson();
-            _lastLessonIndex = state.LessonIndex;
-        }
-
-        private void TimetableScheduler_LessonStarting(
-            object sender,
-            TimetableLessonEventArgs e)
-        {
-            ShowClassBeginPreNotification(e.Lesson);
-        }
-
-        private void TimetableScheduler_LessonEnded(
-            object sender,
-            TimetableLessonEventArgs e)
-        {
-            if (e.NextLesson != null)
-            {
-                ShowClassOverNotification(e.Lesson, e.NextLesson);
-            }
-        }
-
-        private void TimetableScheduler_LastLessonEnded(
-            object sender,
-            TimetableLessonEventArgs e)
-        {
-            ShowLastClassOverNotification(e.Lesson.IsStrongClassOverNotificationEnabled);
-        }
-
-        private void ShowClassBeginPreNotification(Lesson lesson)
-        {
-            if (_settingsService.Settings.TimetableSettings.IsTimetableNotificationEnabled)
-            {
-                string startTimeString = lesson.StartTime.ToString(@"hh\:mm");
-                string endTimeString = lesson.EndTime.ToString(@"hh\:mm");
-
-                string title = lesson.Subject + "课 即将开始";
-                string subtitle = "此课程将从 " + startTimeString + " 开始，到 " + endTimeString + " 结束";
-
-                new TimetableNotificationWindow(title, subtitle, _settingsService.Settings.TimetableSettings.BeginNotificationTime, true).Show();
-            }
-
-            if (_settingsService.Settings.TimetableSettings.IsBeginSpeechEnabled)
-            {
-                int timeLeft = Convert.ToInt32(_settingsService.Settings.TimetableSettings.BeginNotificationTime / 60);
-                if (timeLeft > 0)
-                {
-                    TTSHelper.PlayText("距上课还有" + timeLeft.ToString() + "分钟。" + "准备上课，" + lesson.Subject + "课即将开始");
-                }
-                else
-                {
-                    TTSHelper.PlayText("准备上课，" + lesson.Subject + "课即将开始");
-                }
-            }
-        }
-
-        private void ShowClassOverNotification(Lesson lesson, Lesson nextLesson)
-        {
-            if (_settingsService.Settings.TimetableSettings.IsTimetableNotificationEnabled)
-            {
-                string startTimeString = nextLesson.StartTime.ToString(@"hh\:mm");
-
-                string title = "下一节 " + nextLesson.Subject + "课";
-                string subtitle = "课堂结束，下一节课将于 " + startTimeString + " 开始";
-
-                if (!lesson.IsStrongClassOverNotificationEnabled)
-                {
-                    new TimetableNotificationWindow(title, subtitle, _settingsService.Settings.TimetableSettings.OverNotificationTime, false).Show();
-                }
-                else
-                {
-                    title = "下一节是 " + nextLesson.Subject + "课";
-                    new StrongNotificationWindow(title, subtitle).Show();
-                    TTSHelper.PlayText("下课。下一节是" + nextLesson.Subject + "课");
-                    return;
-                }
-            }
-
-            if (_settingsService.Settings.TimetableSettings.IsOverSpeechEnabled)
-            {
-                TTSHelper.PlayText("下课。下一节是" + nextLesson.Subject + "课");
-            }
-        }
-
-        private void ShowLastClassOverNotification(bool isStrongNotificationEnabled)
-        {
-            if (_settingsService.Settings.TimetableSettings.IsTimetableNotificationEnabled)
-            {
-                if (!isStrongNotificationEnabled)
-                {
-                    new TimetableNotificationWindow("课堂结束", "", _settingsService.Settings.TimetableSettings.OverNotificationTime, false).Show();
-                }
-                else
-                {
-                    new StrongNotificationWindow("课堂结束", "").Show();
-                    TTSHelper.PlayText("课堂结束");
-                    return;
-                }
-            }
-
-            if (_settingsService.Settings.TimetableSettings.IsOverSpeechEnabled)
-            {
-                TTSHelper.PlayText("课堂结束");
-            }
+            if (lessonIndex != _lastLessonIndex) ScrollToCurrentLesson();
+            _lastLessonIndex = lessonIndex;
         }
 
         private void ScrollToCurrentLesson()
         {
-            if (_timetableService.IsStructuredMode && StackPanelShowTimetable.ActualHeight > (ScrollViewerShowCurriculum.ActualHeight - 32))
+            if (_timetableService.IsStructuredMode && ItemsControlShowTimetable.ActualHeight > (ScrollViewerShowCurriculum.ActualHeight - 32))
             {
                 int extraMarginCount = 0;
                 double scale = ScaleTimetable.ScaleX;
@@ -1368,8 +1024,8 @@ namespace ZongziTEK.BlackboardSticker
                 }
 
                 double offset = (((lessonIndex + 1) * 48) + 8 * extraMarginCount - 48) * scale;
-                if (offset > (StackPanelShowTimetable.ActualHeight * scale + 32 - ScrollViewerShowCurriculum.ActualHeight))
-                    offset = (StackPanelShowTimetable.ActualHeight * scale + 32 - ScrollViewerShowCurriculum.ActualHeight);
+                if (offset > (ItemsControlShowTimetable.ActualHeight * scale + 32 - ScrollViewerShowCurriculum.ActualHeight))
+                    offset = (ItemsControlShowTimetable.ActualHeight * scale + 32 - ScrollViewerShowCurriculum.ActualHeight);
 
                 DoubleAnimation offsetAnimation = new()
                 {

@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Reflection;
-using System.Windows.Threading;
 using ZongziTEK.BlackboardSticker.Helpers;
 using ZongziTEK.BlackboardSticker.Models;
 
@@ -14,7 +13,6 @@ namespace ZongziTEK.BlackboardSticker.Services
     {
         public const string SettingsFileName = "Settings.json";
 
-        private readonly DispatcherTimer _autoSaveTimer;
         private readonly List<INotifyPropertyChanged> _subscribedObjects = new();
         private bool _isLoaded;
 
@@ -23,15 +21,6 @@ namespace ZongziTEK.BlackboardSticker.Services
         public bool IsFirstRun { get; private set; }
 
         public string SettingsFilePath => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, SettingsFileName);
-
-        public SettingsService()
-        {
-            _autoSaveTimer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(500)
-            };
-            _autoSaveTimer.Tick += AutoSaveTimer_Tick;
-        }
 
         public bool Load()
         {
@@ -66,8 +55,6 @@ namespace ZongziTEK.BlackboardSticker.Services
         public void Save()
         {
             if (!_isLoaded) return;
-
-            _autoSaveTimer.Stop();
 
             try
             {
@@ -139,19 +126,11 @@ namespace ZongziTEK.BlackboardSticker.Services
         {
             if (!_isLoaded) return;
 
-            _autoSaveTimer.Stop();
-            _autoSaveTimer.Start();
-        }
-
-        private void AutoSaveTimer_Tick(object sender, EventArgs e)
-        {
             Save();
         }
 
         public void Dispose()
         {
-            _autoSaveTimer.Stop();
-            _autoSaveTimer.Tick -= AutoSaveTimer_Tick;
             UnbindSettings();
         }
     }

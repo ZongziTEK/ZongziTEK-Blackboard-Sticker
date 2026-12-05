@@ -119,6 +119,7 @@ namespace ZongziTEK.BlackboardSticker.Services
         {
             if (curriculums == null) return false;
 
+            curriculums = NormalizeCurriculums(curriculums);
             Curriculums = curriculums;
 
             try
@@ -216,7 +217,8 @@ namespace ZongziTEK.BlackboardSticker.Services
             try
             {
                 string text = File.ReadAllText(filePath);
-                Curriculums = JsonConvert.DeserializeObject<Curriculums>(text) ?? new Curriculums();
+                Curriculums = NormalizeCurriculums(
+                    JsonConvert.DeserializeObject<Curriculums>(text));
             }
             catch { }
         }
@@ -261,6 +263,28 @@ namespace ZongziTEK.BlackboardSticker.Services
                 default:
                     return "";
             }
+        }
+
+        private static Curriculums NormalizeCurriculums(Curriculums curriculums)
+        {
+            curriculums ??= new Curriculums();
+            curriculums.Monday ??= new Monday();
+            curriculums.Tuesday ??= new Tuesday();
+            curriculums.Wednesday ??= new Wednesday();
+            curriculums.Thursday ??= new Thursday();
+            curriculums.Friday ??= new Friday();
+            curriculums.Saturday ??= new Saturday();
+            curriculums.Sunday ??= new Sunday();
+            curriculums.Temp ??= new Temp();
+            curriculums.Monday.Curriculums ??= "";
+            curriculums.Tuesday.Curriculums ??= "";
+            curriculums.Wednesday.Curriculums ??= "";
+            curriculums.Thursday.Curriculums ??= "";
+            curriculums.Friday.Curriculums ??= "";
+            curriculums.Saturday.Curriculums ??= "";
+            curriculums.Sunday.Curriculums ??= "";
+            curriculums.Temp.Curriculums ??= "";
+            return curriculums;
         }
 
         private static Timetable NormalizeTimetable(Timetable timetable)
