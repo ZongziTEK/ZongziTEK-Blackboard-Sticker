@@ -22,6 +22,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.TimetableSettingsPages
     public partial class TimetableGenericSettingsPage : Page
     {
         private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
+        private TimetableService TimetableService { get; } = App.GetService<TimetableService>();
         public TimetableGenericSettingsPage()
         {
             InitializeComponent();
@@ -33,7 +34,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.TimetableSettingsPages
         {
             SettingsService.Save();
 
-            (Application.Current.MainWindow as MainWindow).LoadTimetableOrCurriculum();
+            TimetableService.Refresh();
         }
 
         private void ToggleSwitchIsTimetableNotificationEnabled_Toggled(object sender, RoutedEventArgs e)
@@ -55,7 +56,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.TimetableSettingsPages
         {
             SettingsService.Save();
 
-            (Application.Current.MainWindow as MainWindow).LoadTimetableOrCurriculum();
+            TimetableService.Refresh();
         }
 
         private void SliderTimeOffset_ValueChanged(object sender, RoutedEventArgs e)

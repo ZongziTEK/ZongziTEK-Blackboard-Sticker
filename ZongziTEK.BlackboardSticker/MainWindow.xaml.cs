@@ -4,7 +4,6 @@ using iNKORE.UI.WPF.Modern;
 using iNKORE.UI.WPF.Modern.Controls;
 using IWshRuntimeLibrary;
 using Microsoft.Win32;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -41,13 +40,25 @@ namespace ZongziTEK.BlackboardSticker
     {
         private readonly MainViewModel _viewModel;
         private readonly SettingsService _settingsService;
+        private readonly TimetableService _timetableService;
+        private readonly TimetableSchedulerService _timetableScheduler;
         private readonly ServiceManager _serviceManager;
+        private readonly ClassIslandConnectorService _classIslandConnectorService;
 
-        public MainWindow(SettingsService settingsService, MainViewModel viewModel, ServiceManager serviceManager)
+        public MainWindow(
+            SettingsService settingsService,
+            MainViewModel viewModel,
+            TimetableService timetableService,
+            TimetableSchedulerService timetableScheduler,
+            ServiceManager serviceManager,
+            ClassIslandConnectorService classIslandConnectorService)
         {
             _settingsService = settingsService;
             _viewModel = viewModel;
+            _timetableService = timetableService;
+            _timetableScheduler = timetableScheduler;
             _serviceManager = serviceManager;
+            _classIslandConnectorService = classIslandConnectorService;
 
             InitializeComponent();
             DataContext = _viewModel;
@@ -98,10 +109,12 @@ namespace ZongziTEK.BlackboardSticker
             _frameInfoNavigationTimer.Start();
 
             // 课程表
-            _timetableTimer = new DispatcherTimer();
-            _timetableTimer.Tick += CheckTimetable;
-            _timetableTimer.Interval = TimeSpan.FromMilliseconds(1000);
-            LoadTimetableOrCurriculum();
+            _timetableService.TimetableChanged += TimetableService_TimetableChanged;
+            _timetableScheduler.StateChanged += TimetableScheduler_StateChanged;
+            _timetableScheduler.LessonStarting += TimetableScheduler_LessonStarting;
+            _timetableScheduler.LessonEnded += TimetableScheduler_LessonEnded;
+            _timetableScheduler.LastLessonEnded += TimetableScheduler_LastLessonEnded;
+            ApplyTimetable();
 
             // 颜色主题
             SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
@@ -117,7 +130,7 @@ namespace ZongziTEK.BlackboardSticker
             // 服务
             if (_settingsService.Settings.Interactions.IsClassIslandConnectorEnabled)
             {
-                _serviceManager.RegisterService<ClassIslandConnectorService>();
+                _serviceManager.RegisterService(_classIslandConnectorService);
             }
         }
 
@@ -958,21 +971,29 @@ namespace ZongziTEK.BlackboardSticker
 
         #region Timetable & Curriculum
 
-        public static int TimetableToShowIndex = (int)DateTime.Today.DayOfWeek;
-
-        public void LoadTimetableOrCurriculum()
+        private void TimetableService_TimetableChanged(object sender, EventArgs e)
         {
-            var classIslandConnectorService = _serviceManager.GetService<ClassIslandConnectorService>();
-
-            if (_settingsService.Settings.TimetableSettings.IsTimetableEnabled || (classIslandConnectorService != null && classIslandConnectorService.IsTimetableSyncEnabled))
+            if (!Dispatcher.CheckAccess())
             {
-                LoadTimetable();
+                Dispatcher.BeginInvoke(new Action(ApplyTimetable));
+                return;
+            }
+
+            ApplyTimetable();
+        }
+
+        private void ApplyTimetable()
+        {
+            if (_timetableService.IsStructuredMode)
+            {
+                PresentTimetable(_timetableService.CurrentLessons);
 
                 textBlockCurriculum.Visibility = Visibility.Collapsed;
                 StackPanelShowTimetable.Visibility = Visibility.Visible;
+                MenuChooseTimetableToShow.IsEnabled = _timetableService.IsDaySelectionEnabled;
                 MenuItemTimetableAutoScroll.IsChecked = true;
 
-                _timetableTimer.Start();
+                _timetableScheduler.Start();
             }
             else
             {
@@ -982,7 +1003,7 @@ namespace ZongziTEK.BlackboardSticker
                 StackPanelShowTimetable.Visibility = Visibility.Collapsed;
                 MenuItemTimetableAutoScroll.IsChecked = false;
 
-                _timetableTimer.Stop();
+                _timetableScheduler.Stop();
             }
 
             CheckTimetableMenuItems();
@@ -990,50 +1011,42 @@ namespace ZongziTEK.BlackboardSticker
 
         private void MenuItemShowMondayTimetable_Click(object sender, RoutedEventArgs e)
         {
-            TimetableToShowIndex = 1;
-            LoadTimetableOrCurriculum();
+            _timetableService.SelectDay(1);
         }
 
         private void MenuItemShowTuesdayTimetable_Click(object sender, RoutedEventArgs e)
         {
-            TimetableToShowIndex = 2;
-            LoadTimetableOrCurriculum();
+            _timetableService.SelectDay(2);
         }
 
         private void MenuItemShowWednesdayTimetable_Click(object sender, RoutedEventArgs e)
         {
-            TimetableToShowIndex = 3;
-            LoadTimetableOrCurriculum();
+            _timetableService.SelectDay(3);
         }
 
         private void MenuItemShowThursdayTimetable_Click(object sender, RoutedEventArgs e)
         {
-            TimetableToShowIndex = 4;
-            LoadTimetableOrCurriculum();
+            _timetableService.SelectDay(4);
         }
 
         private void MenuItemShowFridayTimetable_Click(object sender, RoutedEventArgs e)
         {
-            TimetableToShowIndex = 5;
-            LoadTimetableOrCurriculum();
+            _timetableService.SelectDay(5);
         }
 
         private void MenuItemShowSaturdayTimetable_Click(object sender, RoutedEventArgs e)
         {
-            TimetableToShowIndex = 6;
-            LoadTimetableOrCurriculum();
+            _timetableService.SelectDay(6);
         }
 
         private void MenuItemShowSundayTimetable_Click(object sender, RoutedEventArgs e)
         {
-            TimetableToShowIndex = 0;
-            LoadTimetableOrCurriculum();
+            _timetableService.SelectDay(0);
         }
 
         private void MenuItemShowTempTimetable_Click(object sender, RoutedEventArgs e)
         {
-            TimetableToShowIndex = 7;
-            LoadTimetableOrCurriculum();
+            _timetableService.SelectDay(7);
         }
 
         private void CheckTimetableMenuItems() // 通过菜单项的 IsChecked 状态来告知用户正在展示哪个课表
@@ -1043,7 +1056,7 @@ namespace ZongziTEK.BlackboardSticker
                 menuItem.IsChecked = false;
             }
 
-            switch (TimetableToShowIndex)
+            switch (_timetableService.SelectedDayIndex)
             {
                 case 1: // 周一
                     MenuItemShowMondayTimetable.IsChecked = true;
@@ -1073,79 +1086,36 @@ namespace ZongziTEK.BlackboardSticker
         }
 
         #region Curriculum
-        public static Curriculums Curriculums = new Curriculums();
-        public const string CurriculumsFileName = "Curriculums.json";
-
         private void SaveCurriculum()
         {
-            Curriculums.Monday.Curriculums = textBoxMonday.Text;
-            Curriculums.Tuesday.Curriculums = textBoxTuesday.Text;
-            Curriculums.Wednesday.Curriculums = textBoxWednesday.Text;
-            Curriculums.Thursday.Curriculums = textBoxThursday.Text;
-            Curriculums.Friday.Curriculums = textBoxFriday.Text;
-            Curriculums.Saturday.Curriculums = textBoxSaturday.Text;
-            Curriculums.Sunday.Curriculums = textBoxSunday.Text;
-            Curriculums.Temp.Curriculums = textBoxTempCurriculums.Text;
-
-            string text = JsonConvert.SerializeObject(Curriculums, Formatting.Indented);
-
-            try
+            _timetableService.SaveCurriculums(new Curriculums
             {
-                File.WriteAllText(_settingsService.GetDataPath() + CurriculumsFileName, text);
-            }
-            catch { }
+                Monday = new Monday { Curriculums = textBoxMonday.Text },
+                Tuesday = new Tuesday { Curriculums = textBoxTuesday.Text },
+                Wednesday = new Wednesday { Curriculums = textBoxWednesday.Text },
+                Thursday = new Thursday { Curriculums = textBoxThursday.Text },
+                Friday = new Friday { Curriculums = textBoxFriday.Text },
+                Saturday = new Saturday { Curriculums = textBoxSaturday.Text },
+                Sunday = new Sunday { Curriculums = textBoxSunday.Text },
+                Temp = new Temp { Curriculums = textBoxTempCurriculums.Text }
+            });
         }
 
         private void LoadCurriculum()
         {
-            if (File.Exists(_settingsService.GetDataPath() + CurriculumsFileName))
-            {
-                try
-                {
-                    string text = File.ReadAllText(_settingsService.GetDataPath() + CurriculumsFileName);
-                    Curriculums = JsonConvert.DeserializeObject<Curriculums>(text);
-                }
-                catch { }
-            }
+            Curriculums curriculums = _timetableService.Curriculums;
 
-            textBoxMonday.Text = Curriculums.Monday.Curriculums;
-            textBoxTuesday.Text = Curriculums.Tuesday.Curriculums;
-            textBoxWednesday.Text = Curriculums.Wednesday.Curriculums;
-            textBoxThursday.Text = Curriculums.Thursday.Curriculums;
-            textBoxFriday.Text = Curriculums.Friday.Curriculums;
-            textBoxSaturday.Text = Curriculums.Saturday.Curriculums;
-            textBoxSunday.Text = Curriculums.Sunday.Curriculums;
-            textBoxTempCurriculums.Text = Curriculums.Temp.Curriculums;
+            textBoxMonday.Text = curriculums.Monday?.Curriculums;
+            textBoxTuesday.Text = curriculums.Tuesday?.Curriculums;
+            textBoxWednesday.Text = curriculums.Wednesday?.Curriculums;
+            textBoxThursday.Text = curriculums.Thursday?.Curriculums;
+            textBoxFriday.Text = curriculums.Friday?.Curriculums;
+            textBoxSaturday.Text = curriculums.Saturday?.Curriculums;
+            textBoxSunday.Text = curriculums.Sunday?.Curriculums;
+            textBoxTempCurriculums.Text = curriculums.Temp?.Curriculums;
 
             textBlockCurriculum.FontSize = _settingsService.Settings.TimetableSettings.FontSize;
-
-            switch (TimetableToShowIndex)
-            {
-                case 1: // 周一
-                    textBlockCurriculum.Text = Curriculums.Monday.Curriculums;
-                    break;
-                case 2: // 周二
-                    textBlockCurriculum.Text = Curriculums.Tuesday.Curriculums;
-                    break;
-                case 3: // 周三
-                    textBlockCurriculum.Text = Curriculums.Wednesday.Curriculums;
-                    break;
-                case 4: // 周四
-                    textBlockCurriculum.Text = Curriculums.Thursday.Curriculums;
-                    break;
-                case 5: // 周五
-                    textBlockCurriculum.Text = Curriculums.Friday.Curriculums;
-                    break;
-                case 6: // 周六
-                    textBlockCurriculum.Text = Curriculums.Saturday.Curriculums;
-                    break;
-                case 0: // 周日
-                    textBlockCurriculum.Text = Curriculums.Sunday.Curriculums;
-                    break;
-                case 7: // 临时
-                    textBlockCurriculum.Text = Curriculums.Temp.Curriculums;
-                    break;
-            }
+            textBlockCurriculum.Text = _timetableService.CurrentCurriculumText;
 
             if (textBlockCurriculum.Text.Trim() == string.Empty)
             {
@@ -1161,7 +1131,7 @@ namespace ZongziTEK.BlackboardSticker
 
         private void editCurriculumButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_settingsService.Settings.TimetableSettings.IsTimetableEnabled)
+            if (_timetableService.IsStructuredMode)
             {
                 if (!_isTimetableEditorOpen)
                 {
@@ -1183,7 +1153,7 @@ namespace ZongziTEK.BlackboardSticker
 
         private void TimetableEditor_Closed(object sender, EventArgs e)
         {
-            LoadTimetableOrCurriculum();
+            _timetableService.Refresh();
             _isTimetableEditorOpen = false;
         }
 
@@ -1197,88 +1167,14 @@ namespace ZongziTEK.BlackboardSticker
             saveCurriculumButton.Visibility = Visibility.Collapsed;
             ScrollViewerCurriculum.Visibility = Visibility.Collapsed;
 
-            LoadTimetableOrCurriculum();
+            _timetableService.Refresh();
         }
         #endregion
 
         #region Timetable
-        public static Timetable Timetable = new Timetable();
-        public const string TimetableFileName = "Timetable.json";
-        private DispatcherTimer _timetableTimer;
-        private List<Lesson> _timetableCurrent = new();
+        private int _lastLessonIndex = -1;
 
-        private void LoadTimetable()
-        {
-            var classIslandConnectorService = _serviceManager.GetService<ClassIslandConnectorService>();
-
-            if (classIslandConnectorService == null || classIslandConnectorService.IsConnected == false || !classIslandConnectorService.IsTimetableSyncEnabled) // 加载黑板贴本地课表
-            {
-                if (File.Exists(_settingsService.GetDataPath() + TimetableFileName))
-                {
-                    try
-                    {
-                        string text = File.ReadAllText(_settingsService.GetDataPath() + TimetableFileName);
-                        Timetable = JsonConvert.DeserializeObject<Timetable>(text);
-                    }
-                    catch (Exception ex)
-                    {
-                        ConsoleHelper.WriteLog("加载本地课程表时遇到错误", "error");
-                        Console.WriteLine("--- 错误信息 ---");
-                        Console.WriteLine(ex);
-                        Console.WriteLine("--- 错误信息末尾 ---");
-                    }
-                }
-
-                string day = DateTime.Today.DayOfWeek.ToString();
-
-                switch (TimetableToShowIndex)
-                {
-                    case 1: // 周一
-                        _timetableCurrent = Timetable.Monday;
-                        break;
-                    case 2: // 周二
-                        _timetableCurrent = Timetable.Tuesday;
-                        break;
-                    case 3: // 周三
-                        _timetableCurrent = Timetable.Wednesday;
-                        break;
-                    case 4: // 周四
-                        _timetableCurrent = Timetable.Thursday;
-                        break;
-                    case 5: // 周五
-                        _timetableCurrent = Timetable.Friday;
-                        break;
-                    case 6: // 周六
-                        _timetableCurrent = Timetable.Saturday;
-                        break;
-                    case 0: // 周日
-                        _timetableCurrent = Timetable.Sunday;
-                        break;
-                    case 7: // 临时
-                        _timetableCurrent = Timetable.Temp;
-                        break;
-                }
-
-                MenuChooseTimetableToShow.IsEnabled = true;
-            }
-            else // 加载共享课表，来自 ClassIsland 连接器
-            {
-                _timetableCurrent = classIslandConnectorService.TimetableShared;
-                MenuChooseTimetableToShow.IsEnabled = false;
-            }
-
-            PresentTimetable(_timetableCurrent);
-
-            _lessonIndex = -1;
-
-            double scale = (0.5 / 16) * _settingsService.Settings.TimetableSettings.FontSize + (1 - (0.5 / 16) * 24);
-            if (scale < 0.5) scale = 0.5;
-            else if (scale > 1.6) scale = 1.6;
-            ScaleTimetable.ScaleX = scale;
-            ScaleTimetable.ScaleY = scale;
-        }
-
-        private void PresentTimetable(List<Lesson> timetable)
+        private void PresentTimetable(IReadOnlyList<Lesson> timetable)
         {
             StackPanelShowTimetable.Children.Clear();
             if (timetable == null || timetable.Count == 0)
@@ -1304,136 +1200,89 @@ namespace ZongziTEK.BlackboardSticker
                     StackPanelShowTimetable.Children.Add(timetableLesson);
                 }
             }
+
+            double scale = (0.5 / 16) * _settingsService.Settings.TimetableSettings.FontSize + (1 - (0.5 / 16) * 24);
+            if (scale < 0.5) scale = 0.5;
+            else if (scale > 1.6) scale = 1.6;
+            ScaleTimetable.ScaleX = scale;
+            ScaleTimetable.ScaleY = scale;
         }
 
-        private int _lessonIndex = -1; // 第几节课
-        private bool _isInClass = false; // 是否是上课时段
-        private int _lastLessonIndex = -1;
-        private DayOfWeek _lastDay = DateTime.Today.DayOfWeek;
-
-        private void CheckTimetable(object sender, EventArgs e)
+        private void TimetableScheduler_StateChanged(
+            object sender,
+            TimetableScheduleStateChangedEventArgs e)
         {
-            _timetableTimer.Stop();
-
-            if (_lastDay != DateTime.Now.DayOfWeek)
+            IReadOnlyList<Lesson> lessons = _timetableService.CurrentLessons;
+            if (lessons == null ||
+                lessons.Count == 0 ||
+                StackPanelShowTimetable.Children.Count == 0)
             {
-                _lastDay = DateTime.Now.DayOfWeek;
-
-                TimetableToShowIndex = (int)DateTime.Now.DayOfWeek;
-                LoadTimetable();
+                return;
             }
 
-            TimeSpan currentTime = new TimeSpan
-                (DateTime.Now.TimeOfDay.Hours, DateTime.Now.TimeOfDay.Minutes, DateTime.Now.TimeOfDay.Seconds) + TimeSpan.FromSeconds(_settingsService.Settings.TimetableSettings.TimeOffset);
+            TimetableScheduleState state = e.State;
 
-            if (_timetableCurrent != null && _timetableCurrent.Count != 0)
+            foreach (TimetableLesson timetableLesson in StackPanelShowTimetable.Children)
             {
-                // 获取上课状态 lessonIndex 和 isInClass
-                foreach (var lesson in _timetableCurrent)
+                int index = StackPanelShowTimetable.Children.IndexOf(timetableLesson);
+
+                if (index == state.HighlightIndex)
                 {
-                    if (currentTime >= lesson.StartTime) // 在这节课开始后
+                    timetableLesson.Activate();
+                    if (state.IsInClass)
                     {
-                        if (_timetableCurrent.IndexOf(lesson) + 1 < _timetableCurrent.Count) // 不是最后一节课
-                        {
-                            if (currentTime < _timetableCurrent[_timetableCurrent.IndexOf(lesson) + 1].StartTime) // 在下一节课上课前
-                            {
-                                _lessonIndex = _timetableCurrent.IndexOf(lesson);
-                                _isInClass = currentTime < lesson.EndTime;
-                                break;
-                            }
-                        }
-                        else // 是最后一节课
-                        {
-                            _lessonIndex = _timetableCurrent.Count - 1;
-                            _isInClass = currentTime < lesson.EndTime;
-                            break;
-                        }
-                    }
-                    else if (_timetableCurrent.IndexOf(lesson) == 0) // 在第一节课开始前
-                    {
-                        _lessonIndex = -1;
-                        _isInClass = false;
-                        break;
+                        TimeSpan timeLeft = state.TimeLeft;
+                        timetableLesson.Time = timeLeft.Hours == 0
+                            ? timeLeft.ToString(@"mm\:ss")
+                            : timeLeft.ToString(@"hh\:mm\:ss");
                     }
                 }
-
-                // 上下课通知和语音
-                if (_lessonIndex != -1 && currentTime == _timetableCurrent[_lessonIndex].EndTime) // 下课时
+                else
                 {
-                    if (_lessonIndex + 1 < _timetableCurrent.Count) // 不是最后一节课
+                    timetableLesson.Deactivate();
+                    if (index < lessons.Count)
                     {
-                        ShowClassOverNotification(_timetableCurrent, _lessonIndex);
-                    }
-                    else ShowLastClassOverNotification(_timetableCurrent[_lessonIndex].IsStrongClassOverNotificationEnabled);
-                }
-                if (_lessonIndex + 1 < _timetableCurrent.Count && !_isInClass && currentTime == _timetableCurrent[_lessonIndex + 1].StartTime - TimeSpan.FromSeconds(_settingsService.Settings.TimetableSettings.BeginNotificationTime)) // 有下一节课，在下一节课开始的数秒前
-                {
-                    ShowClassBeginPreNotification(_timetableCurrent, _lessonIndex);
-                }
-
-                // 在界面中高亮当前课程或下一节课
-                int lessonToHighlightIndex = -1; // lessonToHighlightIndex 为 -1 时，不高亮任何课程
-
-                if (_isInClass) // 上课时，高亮当前课程
-                {
-                    lessonToHighlightIndex = _lessonIndex;
-                }
-                else if (_lessonIndex + 1 < _timetableCurrent.Count) // 在第一节课前或课间，高亮下一节课
-                {
-                    lessonToHighlightIndex = _lessonIndex + 1;
-                }
-                else // 最后一节课下课后，不高亮任何课程
-                {
-                    lessonToHighlightIndex = -1;
-                }
-
-                if (!(StackPanelShowTimetable.Children[0] is TextBlock))
-                {
-                    foreach (TimetableLesson timetableLesson in StackPanelShowTimetable.Children)
-                    {
-                        if (StackPanelShowTimetable.Children.IndexOf(timetableLesson) == lessonToHighlightIndex) // 高亮要高亮的课程，在课程开始后显示距离其结束的时间
-                        {
-                            timetableLesson.Activate();
-                            TimeSpan timeLeft = _timetableCurrent[lessonToHighlightIndex].EndTime - currentTime;
-                            if (_isInClass)
-                            {
-                                if (timeLeft.Hours == 0)
-                                {
-                                    timetableLesson.Time = timeLeft.ToString(@"mm\:ss");
-                                }
-                                else
-                                {
-                                    timetableLesson.Time = timeLeft.ToString(@"hh\:mm\:ss");
-                                }
-                            }
-                        }
-                        else // 取消高亮不要高亮的课程，并恢复时间显示
-                        {
-                            timetableLesson.Deactivate();
-                            timetableLesson.Time = _timetableCurrent[StackPanelShowTimetable.Children.IndexOf(timetableLesson)].StartTime.ToString(@"hh\:mm");
-                        }
+                        timetableLesson.Time = lessons[index].StartTime.ToString(@"hh\:mm");
                     }
                 }
-
-                // 自动滚动课程表
-                if (_lessonIndex != _lastLessonIndex) ScrollToCurrentLesson();
-                _lastLessonIndex = _lessonIndex;
             }
 
-            _timetableTimer.Interval = TimeSpan.FromMilliseconds(1010 - DateTime.Now.Millisecond);
-            _timetableTimer.Start();
+            if (state.LessonIndex != _lastLessonIndex) ScrollToCurrentLesson();
+            _lastLessonIndex = state.LessonIndex;
         }
 
-        private void ShowClassBeginPreNotification(List<Lesson> today, int index)
+        private void TimetableScheduler_LessonStarting(
+            object sender,
+            TimetableLessonEventArgs e)
         {
-            int nextLessonIndex = index + 1;
+            ShowClassBeginPreNotification(e.Lesson);
+        }
 
+        private void TimetableScheduler_LessonEnded(
+            object sender,
+            TimetableLessonEventArgs e)
+        {
+            if (e.NextLesson != null)
+            {
+                ShowClassOverNotification(e.Lesson, e.NextLesson);
+            }
+        }
+
+        private void TimetableScheduler_LastLessonEnded(
+            object sender,
+            TimetableLessonEventArgs e)
+        {
+            ShowLastClassOverNotification(e.Lesson.IsStrongClassOverNotificationEnabled);
+        }
+
+        private void ShowClassBeginPreNotification(Lesson lesson)
+        {
             if (_settingsService.Settings.TimetableSettings.IsTimetableNotificationEnabled)
             {
-                string startTimeString = today[nextLessonIndex].StartTime.ToString(@"hh\:mm");
-                string endTimeString = today[nextLessonIndex].EndTime.ToString(@"hh\:mm");
+                string startTimeString = lesson.StartTime.ToString(@"hh\:mm");
+                string endTimeString = lesson.EndTime.ToString(@"hh\:mm");
 
-                string title = today[nextLessonIndex].Subject + "课 即将开始";
+                string title = lesson.Subject + "课 即将开始";
                 string subtitle = "此课程将从 " + startTimeString + " 开始，到 " + endTimeString + " 结束";
 
                 new TimetableNotificationWindow(title, subtitle, _settingsService.Settings.TimetableSettings.BeginNotificationTime, true).Show();
@@ -1444,42 +1293,40 @@ namespace ZongziTEK.BlackboardSticker
                 int timeLeft = Convert.ToInt32(_settingsService.Settings.TimetableSettings.BeginNotificationTime / 60);
                 if (timeLeft > 0)
                 {
-                    TTSHelper.PlayText("距上课还有" + timeLeft.ToString() + "分钟。" + "准备上课，" + today[nextLessonIndex].Subject + "课即将开始");
+                    TTSHelper.PlayText("距上课还有" + timeLeft.ToString() + "分钟。" + "准备上课，" + lesson.Subject + "课即将开始");
                 }
                 else
                 {
-                    TTSHelper.PlayText("准备上课，" + today[nextLessonIndex].Subject + "课即将开始");
+                    TTSHelper.PlayText("准备上课，" + lesson.Subject + "课即将开始");
                 }
             }
         }
 
-        private void ShowClassOverNotification(List<Lesson> today, int index)
+        private void ShowClassOverNotification(Lesson lesson, Lesson nextLesson)
         {
-            int nextLessonIndex = index + 1;
-
             if (_settingsService.Settings.TimetableSettings.IsTimetableNotificationEnabled)
             {
-                string startTimeString = today[nextLessonIndex].StartTime.ToString(@"hh\:mm");
+                string startTimeString = nextLesson.StartTime.ToString(@"hh\:mm");
 
-                string title = "下一节 " + today[nextLessonIndex].Subject + "课";
+                string title = "下一节 " + nextLesson.Subject + "课";
                 string subtitle = "课堂结束，下一节课将于 " + startTimeString + " 开始";
 
-                if (!today[index].IsStrongClassOverNotificationEnabled)
+                if (!lesson.IsStrongClassOverNotificationEnabled)
                 {
                     new TimetableNotificationWindow(title, subtitle, _settingsService.Settings.TimetableSettings.OverNotificationTime, false).Show();
                 }
                 else
                 {
-                    title = "下一节是 " + today[nextLessonIndex].Subject + "课";
+                    title = "下一节是 " + nextLesson.Subject + "课";
                     new StrongNotificationWindow(title, subtitle).Show();
-                    TTSHelper.PlayText("下课。下一节是" + today[nextLessonIndex].Subject + "课");
+                    TTSHelper.PlayText("下课。下一节是" + nextLesson.Subject + "课");
                     return;
                 }
             }
 
             if (_settingsService.Settings.TimetableSettings.IsOverSpeechEnabled)
             {
-                TTSHelper.PlayText("下课。下一节是" + today[nextLessonIndex].Subject + "课");
+                TTSHelper.PlayText("下课。下一节是" + nextLesson.Subject + "课");
             }
         }
 
@@ -1507,18 +1354,20 @@ namespace ZongziTEK.BlackboardSticker
 
         private void ScrollToCurrentLesson()
         {
-            if (_settingsService.Settings.TimetableSettings.IsTimetableEnabled && StackPanelShowTimetable.ActualHeight > (ScrollViewerShowCurriculum.ActualHeight - 32))
+            if (_timetableService.IsStructuredMode && StackPanelShowTimetable.ActualHeight > (ScrollViewerShowCurriculum.ActualHeight - 32))
             {
                 int extraMarginCount = 0;
                 double scale = ScaleTimetable.ScaleX;
+                IReadOnlyList<Lesson> lessons = _timetableService.CurrentLessons;
+                int lessonIndex = _timetableScheduler.State.LessonIndex;
 
-                foreach (Lesson lesson in _timetableCurrent)
+                for (int i = 0; i < lessons.Count; i++)
                 {
-                    if (lesson.IsSplitBelow) extraMarginCount++;
-                    if (_timetableCurrent.IndexOf(lesson) >= _lessonIndex) break;
+                    if (lessons[i].IsSplitBelow) extraMarginCount++;
+                    if (i >= lessonIndex) break;
                 }
 
-                double offset = (((_lessonIndex + 1) * 48) + 8 * extraMarginCount - 48) * scale;
+                double offset = (((lessonIndex + 1) * 48) + 8 * extraMarginCount - 48) * scale;
                 if (offset > (StackPanelShowTimetable.ActualHeight * scale + 32 - ScrollViewerShowCurriculum.ActualHeight))
                     offset = (StackPanelShowTimetable.ActualHeight * scale + 32 - ScrollViewerShowCurriculum.ActualHeight);
 

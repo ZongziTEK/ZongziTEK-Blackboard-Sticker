@@ -9,6 +9,9 @@ namespace ZongziTEK.BlackboardSticker
         private static void ConfigureServices(IServiceCollection services)
         {
             services.AddSingleton<SettingsService>();
+            services.AddSingleton<TimetableService>();
+            services.AddSingleton<TimetableSchedulerService>();
+            services.AddSingleton<ClassIslandConnectorService>();
             services.AddSingleton<ServiceManager>();
             services.AddTransient<MainViewModel>();
             services.AddSingleton<MainWindow>();

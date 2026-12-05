@@ -67,6 +67,7 @@ namespace ZongziTEK.BlackboardSticker
             _serviceProvider = services.BuildServiceProvider();
 
             GetService<SettingsService>().Load();
+            GetService<TimetableService>().Load();
 
             var mainWindow = GetService<MainWindow>();
             MainWindow = mainWindow;

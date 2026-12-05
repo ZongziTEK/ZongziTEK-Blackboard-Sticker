@@ -15,6 +15,11 @@ namespace ZongziTEK.BlackboardSticker.Services
         #region public methods
         public void RegisterService<T>() where T : IManagedService, new()
         {
+            RegisterService(new T());
+        }
+
+        public void RegisterService<T>(T service) where T : IManagedService
+        {
             var serviceType = typeof(T);
             if (_services.ContainsKey(serviceType))
             {
@@ -22,7 +27,6 @@ namespace ZongziTEK.BlackboardSticker.Services
                 return;
             }
 
-            var service = new T();
             _services[serviceType] = service;
             ConsoleHelper.WriteLog($"注册服务。服务名称：{serviceType}", "info");
 

@@ -1,6 +1,5 @@
 ﻿using iNKORE.UI.WPF.Helpers;
 using Microsoft.Win32;
-using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -28,27 +27,18 @@ namespace ZongziTEK.BlackboardSticker.Views
     public partial class TimetableEditor : Window
     {
         private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
-        private ServiceManager ServiceManager { get; } = App.GetService<ServiceManager>();
+        private TimetableService TimetableService { get; } = App.GetService<TimetableService>();
+        private ClassIslandConnectorService ClassIslandConnectorService { get; } = App.GetService<ClassIslandConnectorService>();
         public TimetableEditor()
         {
             InitializeComponent();
 
-            var classIslandConnectorService = ServiceManager.GetService<ClassIslandConnectorService>();
-            if (classIslandConnectorService != null && classIslandConnectorService.IsConnected && classIslandConnectorService.IsTimetableSyncEnabled)
+            if (ClassIslandConnectorService.IsConnected && ClassIslandConnectorService.IsTimetableSyncEnabled)
             {
                 InfoBarSharedTimetableEnabled.IsOpen = true;
             }
 
-            if (File.Exists(SettingsService.GetDataPath() + MainWindow.TimetableFileName))
-            {
-                try
-                {
-                    string text = File.ReadAllText(SettingsService.GetDataPath() + MainWindow.TimetableFileName);
-                    Timetable = JsonConvert.DeserializeObject<Timetable>(text);
-                }
-                catch { }
-            }
-
+            Timetable = TimetableService.CreateEditingSnapshot();
             AutoSelectTimetableToEdit();
         }
 
@@ -77,14 +67,8 @@ namespace ZongziTEK.BlackboardSticker.Views
 
         private void ButtonSave_Click(object sender, RoutedEventArgs e)
         {
-            Timetable.Sort(Timetable);
+            if (!TimetableService.SaveTimetable(Timetable)) return;
 
-            string text = JsonConvert.SerializeObject(Timetable, Formatting.Indented);
-            try
-            {
-                File.WriteAllText(SettingsService.GetDataPath() + MainWindow.TimetableFileName, text);
-            }
-            catch { }
             isEdited = false;
 
             LoadTimetable();
@@ -339,58 +323,14 @@ namespace ZongziTEK.BlackboardSticker.Views
         #region Other Functions
         private List<Lesson> GetSelectedDay()
         {
-            switch (ComboBoxDay.SelectedIndex)
-            {
-                case 0:
-                    return Timetable.Monday;
-                case 1:
-                    return Timetable.Tuesday;
-                case 2:
-                    return Timetable.Wednesday;
-                case 3:
-                    return Timetable.Thursday;
-                case 4:
-                    return Timetable.Friday;
-                case 5:
-                    return Timetable.Saturday;
-                case 6:
-                    return Timetable.Sunday;
-                case 7:
-                    return Timetable.Temp;
-            }
-            return Timetable.Monday;
+            int dayIndex = TimetableService.ToSelectedDayIndex(ComboBoxDay.SelectedIndex);
+            return TimetableService.GetDay(Timetable, dayIndex);
         }
 
         private void AutoSelectTimetableToEdit()
         {
-
-            switch (MainWindow.TimetableToShowIndex)
-            {
-                case 1: // 周一
-                    ComboBoxDay.SelectedIndex = 0;
-                    break;
-                case 2: // 周二
-                    ComboBoxDay.SelectedIndex = 1;
-                    break;
-                case 3: // 周三
-                    ComboBoxDay.SelectedIndex = 2;
-                    break;
-                case 4: // 周四
-                    ComboBoxDay.SelectedIndex = 3;
-                    break;
-                case 5: // 周五
-                    ComboBoxDay.SelectedIndex = 4;
-                    break;
-                case 6: // 周六
-                    ComboBoxDay.SelectedIndex = 5;
-                    break;
-                case 0: // 周日
-                    ComboBoxDay.SelectedIndex = 6;
-                    break;
-                case 7: // 临时
-                    ComboBoxDay.SelectedIndex = 7;
-                    break;
-            }
+            ComboBoxDay.SelectedIndex =
+                TimetableService.ToEditorDayIndex(TimetableService.SelectedDayIndex);
         }
 
         private void SetButtonCopyIsEnabled()
@@ -418,10 +358,9 @@ namespace ZongziTEK.BlackboardSticker.Views
 
             if (saveFileDialog.ShowDialog() == true)
             {
-                string text = JsonConvert.SerializeObject(Timetable, Formatting.Indented);
                 try
                 {
-                    File.WriteAllText(saveFileDialog.FileName, text);
+                    TimetableService.ExportTimetable(Timetable, saveFileDialog.FileName);
                 }
                 catch { }
             }
@@ -444,8 +383,7 @@ namespace ZongziTEK.BlackboardSticker.Views
                     {
                         if (MessageBox.Show("这里原有的课程将被覆盖", "确定要导入吗？", MessageBoxButton.OKCancel) == MessageBoxResult.OK)
                         {
-                            string text = File.ReadAllText(openFileDialog.FileName);
-                            Timetable = JsonConvert.DeserializeObject<Timetable>(text);
+                            Timetable = TimetableService.ImportTimetable(openFileDialog.FileName);
                             LoadTimetable();
                         }
                     }
@@ -474,8 +412,7 @@ namespace ZongziTEK.BlackboardSticker.Views
                     {
                         if (MessageBox.Show("这里原有的课程将被覆盖", "确定要导入吗？", MessageBoxButton.OKCancel) == MessageBoxResult.OK)
                         {
-                            string text = File.ReadAllText(openFileDialog.FileName);
-                            Timetable = Timetable.ConvertFromCses(text);
+                            Timetable = TimetableService.ImportCses(openFileDialog.FileName);
                             LoadTimetable();
                         }
                     }

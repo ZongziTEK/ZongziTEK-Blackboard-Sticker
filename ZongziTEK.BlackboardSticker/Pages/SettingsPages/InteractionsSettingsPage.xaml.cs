@@ -25,6 +25,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
     {
         private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         private ServiceManager ServiceManager { get; } = App.GetService<ServiceManager>();
+        private ClassIslandConnectorService ClassIslandConnectorService { get; } = App.GetService<ClassIslandConnectorService>();
         public Interactions InteractionsSettings { get; set; }
 
         public InteractionsSettingsPage()
@@ -43,7 +44,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
             {
                 if (InteractionsSettings.IsClassIslandConnectorEnabled)
                 {
-                    ServiceManager.RegisterService<ClassIslandConnectorService>();
+                    ServiceManager.RegisterService(ClassIslandConnectorService);
                 }
                 else
                 {

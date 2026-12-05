@@ -19,6 +19,8 @@ namespace ZongziTEK.BlackboardSticker.Services
         public bool IsTimetableSyncEnabled => _isTimetableSyncEnabled;
         public List<Lesson> TimetableShared => _timetableShared;
 
+        private readonly TimetableService _timetableService;
+
         private IpcProvider? _ipcProvider;
         private PeerProxy? _peerProxy;
         private IConnectService? _connectService;
@@ -27,6 +29,11 @@ namespace ZongziTEK.BlackboardSticker.Services
         private bool _isConnected;
         private bool _isTimetableSyncEnabled;
         private List<Lesson> _timetableShared = new();
+
+        public ClassIslandConnectorService(TimetableService timetableService)
+        {
+            _timetableService = timetableService;
+        }
 
         private void RegisterNotificationHandlers()
         {
@@ -78,25 +85,31 @@ namespace ZongziTEK.BlackboardSticker.Services
             _isTimetableSyncEnabled = await _connectService.GetIsTimetableSyncEnabled();
 
             // call methods once
-            UpdateMainWindowTimetable();
+            await UpdateTimetableServiceAsync();
             OnIslandTerritoryChanged();
         }
 
-        public async Task StopAsync(CancellationToken _)
+        public Task StopAsync(CancellationToken _)
         {
-            OnClassIslandPluginConnectionStopped();
+            _isConnected = false;
+
+            UpdateTimetableServiceState(false);
+            ResetIslandTerritory();
 
             if (_ipcDirectRoutedProvider != null)
             {
                 _ipcDirectRoutedProvider.IpcProvider.Dispose();
                 _ipcDirectRoutedProvider = null;
             }
+
+            return Task.CompletedTask;
         }
 
         private async Task OnClassIslandPluginConnectionStarted() // 接收到通知时触发
         {
             ConsoleHelper.WriteLog("ClassIsland 插件 ConnectService 启动完毕事件触发", "info");
             _isConnected = true;
+            await UpdateTimetableServiceAsync();
         }
 
         private void OnClassIslandPluginConnectionStopped() // 接收到通知时触发
@@ -104,15 +117,17 @@ namespace ZongziTEK.BlackboardSticker.Services
             ConsoleHelper.WriteLog("ClassIsland 插件 ConnectService 停止事件触发", "info");
             _isConnected = false;
 
-            // 还原为展示本地课程表
+            UpdateTimetableServiceState(true);
+            ResetIslandTerritory();
+        }
+
+        private void ResetIslandTerritory()
+        {
             App.Current.Dispatcher.Invoke(() =>
             {
                 var mainWindow = App.Current.MainWindow as MainWindow;
 
                 if (mainWindow == null) return;
-
-                mainWindow.LoadTimetableOrCurriculum();
-                ConsoleHelper.WriteLog("由 ClassIsland Connector 还原为本地课程表", "info");
 
                 mainWindow.Creep(0, true);
                 ConsoleHelper.WriteLog("取消避让 ClassIsland 主界面", "info");
@@ -122,7 +137,7 @@ namespace ZongziTEK.BlackboardSticker.Services
         private async void OnClassIslandTimetableUpdated()
         {
             ConsoleHelper.WriteLog("ClassIsland 课程表变化", "info");
-            await UpdateMainWindowTimetable();
+            await UpdateTimetableServiceAsync();
         }
 
         private async void OnIsTimetableSyncEnabledChanged()
@@ -130,7 +145,7 @@ namespace ZongziTEK.BlackboardSticker.Services
             ConsoleHelper.WriteLog("IsTimetableSyncEnabled 变化", "info");
             _isTimetableSyncEnabled = await _connectService.GetIsTimetableSyncEnabled();
 
-            await UpdateMainWindowTimetable();
+            await UpdateTimetableServiceAsync();
         }
 
         private async void OnIslandTerritoryChanged()
@@ -148,16 +163,36 @@ namespace ZongziTEK.BlackboardSticker.Services
             ConsoleHelper.WriteLog("黑板贴避让 ClassIsland 主界面", "info");
         }
 
-        private async Task UpdateMainWindowTimetable()
+        private async Task UpdateTimetableServiceAsync()
         {
-            if (_connectService != null) _timetableShared = await _connectService.GetCurrentTimetable();
-
-            App.Current.Dispatcher.Invoke(() =>
+            if (_connectService != null)
             {
-                var mainWindow = App.Current.MainWindow as MainWindow;
-                mainWindow.LoadTimetableOrCurriculum();
-                ConsoleHelper.WriteLog("由 ClassIsland Connector 更新正在显示的课程表", "info");
-            });
+                _timetableShared = await _connectService.GetCurrentTimetable() ?? new List<Lesson>();
+            }
+
+            UpdateTimetableServiceState(true);
+            ConsoleHelper.WriteLog("由 ClassIsland Connector 更新正在显示的课程表", "info");
+        }
+
+        private void UpdateTimetableServiceState(bool isConnectorRegistered)
+        {
+            void Update()
+            {
+                _timetableService.UpdateClassIslandState(
+                    isConnectorRegistered,
+                    _isConnected,
+                    _isTimetableSyncEnabled,
+                    _timetableShared);
+            }
+
+            if (App.Current.Dispatcher.CheckAccess())
+            {
+                Update();
+            }
+            else
+            {
+                App.Current.Dispatcher.Invoke(Update);
+            }
         }
     }
 }
