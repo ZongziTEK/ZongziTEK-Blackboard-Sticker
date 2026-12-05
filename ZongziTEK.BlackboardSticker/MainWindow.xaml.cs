@@ -6,6 +6,7 @@ using IWshRuntimeLibrary;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -21,7 +22,6 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ZongziTEK.BlackboardSticker.Helpers;
-using ZongziTEK.BlackboardSticker.Models;
 using ZongziTEK.BlackboardSticker.Pages;
 using ZongziTEK.BlackboardSticker.Services;
 using ZongziTEK.BlackboardSticker.ViewModels;
@@ -40,25 +40,13 @@ namespace ZongziTEK.BlackboardSticker
     {
         private readonly MainViewModel _viewModel;
         private readonly SettingsService _settingsService;
-        private readonly TimetableService _timetableService;
-        private readonly TimetableSchedulerService _timetableScheduler;
-        private readonly ServiceManager _serviceManager;
-        private readonly ClassIslandConnectorService _classIslandConnectorService;
 
         public MainWindow(
             SettingsService settingsService,
-            MainViewModel viewModel,
-            TimetableService timetableService,
-            TimetableSchedulerService timetableScheduler,
-            ServiceManager serviceManager,
-            ClassIslandConnectorService classIslandConnectorService)
+            MainViewModel viewModel)
         {
             _settingsService = settingsService;
             _viewModel = viewModel;
-            _timetableService = timetableService;
-            _timetableScheduler = timetableScheduler;
-            _serviceManager = serviceManager;
-            _classIslandConnectorService = classIslandConnectorService;
 
             InitializeComponent();
             DataContext = _viewModel;
@@ -109,8 +97,7 @@ namespace ZongziTEK.BlackboardSticker
             _frameInfoNavigationTimer.Start();
 
             // 课程表
-            _timetableScheduler.StateChanged += TimetableScheduler_StateChanged;
-            _timetableScheduler.UpdateRunningState();
+            _viewModel.Timetable.PropertyChanged += TimetableViewModel_PropertyChanged;
 
             // 颜色主题
             SystemEvents.UserPreferenceChanged += SystemEvents_UserPreferenceChanged;
@@ -118,16 +105,6 @@ namespace ZongziTEK.BlackboardSticker
 
             // 小黑板 2
             CheckIsBlackboardLocked();
-
-            // 隐藏管家助手
-            timerHideSeewoServiceAssistant.Tick += TimerHideSeewoServiceAssistant_Tick;
-            timerHideSeewoServiceAssistant.Interval = TimeSpan.FromSeconds(1);
-
-            // 服务
-            if (_settingsService.Settings.Interactions.IsClassIslandConnectorEnabled)
-            {
-                _serviceManager.RegisterService(_classIslandConnectorService);
-            }
         }
 
         #region Window
@@ -972,7 +949,7 @@ namespace ZongziTEK.BlackboardSticker
 
         private void editCurriculumButton_Click(object sender, RoutedEventArgs e)
         {
-            if (_timetableService.IsStructuredMode)
+            if (_viewModel.Timetable.IsStructuredMode)
             {
                 if (!_isTimetableEditorOpen)
                 {
@@ -990,32 +967,28 @@ namespace ZongziTEK.BlackboardSticker
 
         private void TimetableEditor_Closed(object sender, EventArgs e)
         {
-            _timetableService.Refresh();
+            _viewModel.Timetable.RefreshTimetable();
             _isTimetableEditorOpen = false;
         }
         #endregion
 
         #region Timetable
-        private int _lastLessonIndex = -1;
-
-        private void TimetableScheduler_StateChanged(
-            object sender,
-            TimetableScheduleStateChangedEventArgs e)
+        private void TimetableViewModel_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            int lessonIndex = e.State.LessonIndex;
-
-            if (lessonIndex != _lastLessonIndex) ScrollToCurrentLesson();
-            _lastLessonIndex = lessonIndex;
+            if (e.PropertyName == nameof(TimetableViewModel.CurrentLessonIndex))
+            {
+                ScrollToCurrentLesson();
+            }
         }
 
         private void ScrollToCurrentLesson()
         {
-            if (_timetableService.IsStructuredMode && ItemsControlShowTimetable.ActualHeight > (ScrollViewerShowCurriculum.ActualHeight - 32))
+            if (_viewModel.Timetable.IsStructuredMode && ItemsControlShowTimetable.ActualHeight > (ScrollViewerShowCurriculum.ActualHeight - 32))
             {
                 int extraMarginCount = 0;
-                double scale = ScaleTimetable.ScaleX;
-                IReadOnlyList<Lesson> lessons = _timetableService.CurrentLessons;
-                int lessonIndex = _timetableScheduler.State.LessonIndex;
+                double scale = _viewModel.Timetable.Scale;
+                IReadOnlyList<TimetableLessonItemViewModel> lessons = _viewModel.Timetable.Lessons;
+                int lessonIndex = _viewModel.Timetable.CurrentLessonIndex;
 
                 for (int i = 0; i < lessons.Count; i++)
                 {
@@ -1299,8 +1272,6 @@ namespace ZongziTEK.BlackboardSticker
             }
 
             ToggleButtonLock.IsChecked = _settingsService.Settings.Blackboard.IsLocked;
-
-            if (_settingsService.Settings.Automation.IsAutoHideHugoAssistantEnabled) timerHideSeewoServiceAssistant.Start();
         }
         #endregion
 
@@ -1419,19 +1390,6 @@ namespace ZongziTEK.BlackboardSticker
             catch { }
             return light;
         }
-
-        #region AutoHideSeewoServiceAssistant
-        public DispatcherTimer timerHideSeewoServiceAssistant = new DispatcherTimer();
-        public static bool IsSeewoServiceAssistantHidden = false;
-        private void TimerHideSeewoServiceAssistant_Tick(object sender, EventArgs e)
-        {
-            if (WindowsHelper.MinimizeSeewoServiceAssistant())
-            {
-                timerHideSeewoServiceAssistant.Stop();
-                IsSeewoServiceAssistantHidden = true;
-            }
-        }
-        #endregion
 
         #endregion
 

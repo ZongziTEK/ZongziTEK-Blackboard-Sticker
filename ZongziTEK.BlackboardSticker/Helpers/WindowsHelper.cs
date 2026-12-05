@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -26,19 +25,6 @@ namespace ZongziTEK.BlackboardSticker.Helpers
         }
         #endregion
 
-        #region Hide SeewoServiceAssistant
-        [DllImport("user32.dll", SetLastError = true)]
-        static extern IntPtr FindWindow(string lpClassName, string lpWindowName);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
-
-        [DllImport("user32.dll", SetLastError = true)]
-        static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-
-        private const int SW_MINIMIZE = 6;
-
         [StructLayout(LayoutKind.Sequential)]
         public struct RECT
         {
@@ -47,56 +33,6 @@ namespace ZongziTEK.BlackboardSticker.Helpers
             public int Right;
             public int Bottom;
         }
-
-        [DllImport("user32.dll")]
-        public static extern IntPtr GetDC(IntPtr hwnd);
-
-        [DllImport("gdi32.dll")]
-        public static extern int GetDeviceCaps(IntPtr hdc, int nIndex);
-
-        private const int DESKTOP_HORZRES = 118;
-        private const int DESKTOP_VERTRES = 117;
-
-        public static Size GetScreenResolution()
-        {
-            IntPtr hdc = GetDC(IntPtr.Zero);
-            int width = GetDeviceCaps(hdc, DESKTOP_HORZRES);
-            int height = GetDeviceCaps(hdc, DESKTOP_VERTRES);
-
-            return new Size(width, height);
-        }
-
-        public static bool MinimizeSeewoServiceAssistant()
-        {
-            // 获取屏幕宽度
-            double screenWidth = GetScreenResolution().Width;
-
-            // 查找进程
-            foreach (var process in Process.GetProcessesByName("SeewoServiceAssistant"))
-            {
-                IntPtr windowHandle = FindWindow("Chrome_WidgetWin_0", "希沃管家");
-
-                if (windowHandle != IntPtr.Zero)
-                {
-                    // 获取窗口大小
-                    if (GetWindowRect(windowHandle, out RECT rect))
-                    {
-                        int windowWidth = rect.Right - rect.Left;
-
-                        // 判断窗口宽度是否小于屏幕大小的三分之一
-                        if (windowWidth < screenWidth / 3)
-                        {
-                            // 最小化窗口
-                            ShowWindow(windowHandle, SW_MINIMIZE);
-                            return true;
-                        }
-                    }
-                }
-            }
-
-            return false;
-        }
-        #endregion
 
         #region SetWindowStyle
         [DllImport("user32.dll")]

@@ -39,6 +39,9 @@ namespace ZongziTEK.BlackboardSticker.ViewModels
         [ObservableProperty]
         private bool _isCurriculumEditing;
 
+        [ObservableProperty]
+        private int _currentLessonIndex = -1;
+
         public Curriculums Curriculums => _timetableService.Curriculums;
 
         public bool IsMondaySelected => _timetableService.SelectedDayIndex == 1;
@@ -119,6 +122,13 @@ namespace ZongziTEK.BlackboardSticker.ViewModels
                     lesson.TimeText = lesson.StartTimeText;
                 }
             }
+
+            CurrentLessonIndex = state.LessonIndex;
+        }
+
+        public void RefreshTimetable()
+        {
+            Refresh();
         }
 
         private void Refresh()

@@ -38,11 +38,6 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
         private void ToggleSwitchIsAutoHideHugoAssistantEnabled_Toggled(object sender, RoutedEventArgs e)
         {
             SettingsService.Save();
-
-            if (SettingsService.Settings.Automation.IsAutoHideHugoAssistantEnabled && MainWindow.IsSeewoServiceAssistantHidden == false)
-                (Application.Current.MainWindow as MainWindow).timerHideSeewoServiceAssistant.Start();
-            else
-                (Application.Current.MainWindow as MainWindow).timerHideSeewoServiceAssistant.Stop();
         }
     }
 }

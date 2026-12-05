@@ -68,10 +68,19 @@ namespace ZongziTEK.BlackboardSticker
 
             GetService<SettingsService>().Load();
             GetService<TimetableService>().Load();
+            GetService<AutoHideSeewoServiceAssistantService>();
 
             var mainWindow = GetService<MainWindow>();
             MainWindow = mainWindow;
             mainWindow.Show();
+
+            GetService<TimetableSchedulerService>().UpdateRunningState();
+
+            if (GetService<SettingsService>().Settings.Interactions.IsClassIslandConnectorEnabled)
+            {
+                GetService<ServiceManager>().RegisterService(
+                    GetService<ClassIslandConnectorService>());
+            }
         }
 
         protected override void OnExit(ExitEventArgs e)

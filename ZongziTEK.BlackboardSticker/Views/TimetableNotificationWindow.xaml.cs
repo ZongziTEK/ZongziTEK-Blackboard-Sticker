@@ -58,7 +58,7 @@ namespace ZongziTEK.BlackboardSticker.Views
             GridNotification.Opacity = 0;
 
             if (!isTextTimeVisible)
-            { 
+            {
                 TextTime.Visibility = Visibility.Hidden;
                 _isTimeHidden = true;
             }
@@ -304,13 +304,17 @@ namespace ZongziTEK.BlackboardSticker.Views
                 EasingFunction = new CircleEase() { EasingMode = EasingMode.EaseOut }
             };
 
-            DoubleAnimation barWidthAnimation = new()
+            if (_timeLeft > TimeSpan.Zero)
             {
-                From = BorderNotification.ActualWidth * (_timeLeft.TotalSeconds / _totalTime.TotalSeconds),
-                To = 0,
-                Duration = _timeLeft
-            };
-            RectangleProgressBar.BeginAnimation(WidthProperty, barWidthAnimation);
+                DoubleAnimation barWidthAnimation = new()
+                {
+                    From = BorderNotification.ActualWidth * (_timeLeft.TotalSeconds / _totalTime.TotalSeconds),
+                    To = 0,
+                    Duration = _timeLeft
+                };
+                RectangleProgressBar.BeginAnimation(WidthProperty, barWidthAnimation);
+            }
+
             RectangleProgressBar.BeginAnimation(OpacityProperty, barOpacityAppearAnimation);
         }
 
