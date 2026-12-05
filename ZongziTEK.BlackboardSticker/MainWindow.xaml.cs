@@ -39,12 +39,17 @@ namespace ZongziTEK.BlackboardSticker
     /// </summary>
     public partial class MainWindow : Window
     {
-        private MainViewModel _viewModel;
+        private readonly MainViewModel _viewModel;
+        private readonly SettingsService _settingsService;
+        private readonly ServiceManager _serviceManager;
 
-        public MainWindow()
+        public MainWindow(SettingsService settingsService, MainViewModel viewModel, ServiceManager serviceManager)
         {
+            _settingsService = settingsService;
+            _viewModel = viewModel;
+            _serviceManager = serviceManager;
+
             InitializeComponent();
-            _viewModel = new MainViewModel();
             DataContext = _viewModel;
 
             // 小黑板 1
@@ -62,7 +67,7 @@ namespace ZongziTEK.BlackboardSticker
             SetWindowVerticalSize();
 
             // 加载文件
-            LoadSettings();
+            InitializeSettings();
             LoadStrokes();
             Task.Run(() =>
             {
@@ -75,7 +80,7 @@ namespace ZongziTEK.BlackboardSticker
             SetTheme();
 
             // 设置透明窗口
-            if (Settings.Look.IsWindowChromeDisabled) // AllowTransparency
+            if (_settingsService.Settings.Look.IsWindowChromeDisabled) // AllowTransparency
             {
                 WindowsHelper.SetAllowTransparency(this);
             }
@@ -85,7 +90,7 @@ namespace ZongziTEK.BlackboardSticker
             }
 
             // 检查更新
-            if (Settings.Update.IsUpdateAutomatic) CheckUpdate();
+            if (_settingsService.Settings.Update.IsUpdateAutomatic) CheckUpdate();
 
             LoadFrameInfoPagesList();
             _frameInfoNavigationTimer.Tick += FrameInfoNavigationTimer_Tick;
@@ -110,12 +115,9 @@ namespace ZongziTEK.BlackboardSticker
             timerHideSeewoServiceAssistant.Interval = TimeSpan.FromSeconds(1);
 
             // 服务
-            if (App.ServiceManager != null)
+            if (_settingsService.Settings.Interactions.IsClassIslandConnectorEnabled)
             {
-                if (Settings.Interactions.IsClassIslandConnectorEnabled)
-                {
-                    App.ServiceManager.RegisterService<ClassIslandConnectorService>();
-                }
+                _serviceManager.RegisterService<ClassIslandConnectorService>();
             }
         }
 
@@ -132,15 +134,15 @@ namespace ZongziTEK.BlackboardSticker
         {
             WindowState = WindowState.Normal;
 
-            if (Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
+            if (_settingsService.Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
         }
 
         private void window_Loaded(object sender, RoutedEventArgs e)
         {
             SwitchLookMode(0);
-            SwitchLookMode(Settings.Look.LookMode);
+            SwitchLookMode(_settingsService.Settings.Look.LookMode);
 
-            if (Settings.Look.IsAnimationEnhanced)
+            if (_settingsService.Settings.Look.IsAnimationEnhanced)
             {
                 ThicknessAnimation marginAnimation = new()
                 {
@@ -160,7 +162,7 @@ namespace ZongziTEK.BlackboardSticker
 
         private void window_Activated(object sender, EventArgs e)
         {
-            if (Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
+            if (_settingsService.Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
         }
 
         public static bool IsClosingFromButton = false;
@@ -321,21 +323,7 @@ namespace ZongziTEK.BlackboardSticker
             Flyout flyout = FlyoutService.GetFlyout(clearButton) as Flyout;
             if (flyout != null) flyout.Hide();
 
-            string path;
-
-            if (Settings.Storage.IsFilesSavingWithProgram)
-            {
-                path = System.AppDomain.CurrentDomain.BaseDirectory;
-            }
-            else
-            {
-                path = Settings.Storage.DataPath;
-            }
-
-            if (!path.EndsWith("\\") || !path.EndsWith("/"))
-            {
-                path += "\\";
-            }
+            string path = _settingsService.GetDataPath();
 
             if (File.Exists(path + "sticker.icstk"))
             {
@@ -384,17 +372,15 @@ namespace ZongziTEK.BlackboardSticker
 
         private void ToggleButtonLock_Click(object sender, RoutedEventArgs e)
         {
-            if (!_isSettingsLoaded) return;
-
-            Settings.Blackboard.IsLocked = ToggleButtonLock.IsChecked.Value;
+            _settingsService.Settings.Blackboard.IsLocked = ToggleButtonLock.IsChecked.Value;
             CheckIsBlackboardLocked();
 
-            SaveSettings();
+            _settingsService.Save();
         }
 
         private void CheckIsBlackboardLocked()
         {
-            if (Settings.Blackboard.IsLocked)
+            if (_settingsService.Settings.Blackboard.IsLocked)
             {
                 //if (confirmingClear)
                 //{
@@ -523,16 +509,16 @@ namespace ZongziTEK.BlackboardSticker
 
         private void SaveStrokes()
         {
-            FileStream fileStream = new FileStream(GetDataPath() + "sticker.icstk", FileMode.Create);
+            FileStream fileStream = new FileStream(_settingsService.GetDataPath() + "sticker.icstk", FileMode.Create);
             inkCanvas.Strokes.Save(fileStream);
             fileStream.Close();
         }
 
         private void LoadStrokes()
         {
-            if (File.Exists(GetDataPath() + "sticker.icstk"))
+            if (File.Exists(_settingsService.GetDataPath() + "sticker.icstk"))
             {
-                FileStream fileStream = new FileStream(GetDataPath() + "sticker.icstk", FileMode.Open);
+                FileStream fileStream = new FileStream(_settingsService.GetDataPath() + "sticker.icstk", FileMode.Open);
                 inkCanvas.Strokes = new StrokeCollection(fileStream);
                 fileStream.Close();
             }
@@ -976,9 +962,9 @@ namespace ZongziTEK.BlackboardSticker
 
         public void LoadTimetableOrCurriculum()
         {
-            var classIslandConnectorService = App.ServiceManager.GetService<ClassIslandConnectorService>();
+            var classIslandConnectorService = _serviceManager.GetService<ClassIslandConnectorService>();
 
-            if (Settings.TimetableSettings.IsTimetableEnabled || (classIslandConnectorService != null && classIslandConnectorService.IsTimetableSyncEnabled))
+            if (_settingsService.Settings.TimetableSettings.IsTimetableEnabled || (classIslandConnectorService != null && classIslandConnectorService.IsTimetableSyncEnabled))
             {
                 LoadTimetable();
 
@@ -1105,18 +1091,18 @@ namespace ZongziTEK.BlackboardSticker
 
             try
             {
-                File.WriteAllText(GetDataPath() + CurriculumsFileName, text);
+                File.WriteAllText(_settingsService.GetDataPath() + CurriculumsFileName, text);
             }
             catch { }
         }
 
         private void LoadCurriculum()
         {
-            if (File.Exists(GetDataPath() + CurriculumsFileName))
+            if (File.Exists(_settingsService.GetDataPath() + CurriculumsFileName))
             {
                 try
                 {
-                    string text = File.ReadAllText(GetDataPath() + CurriculumsFileName);
+                    string text = File.ReadAllText(_settingsService.GetDataPath() + CurriculumsFileName);
                     Curriculums = JsonConvert.DeserializeObject<Curriculums>(text);
                 }
                 catch { }
@@ -1131,7 +1117,7 @@ namespace ZongziTEK.BlackboardSticker
             textBoxSunday.Text = Curriculums.Sunday.Curriculums;
             textBoxTempCurriculums.Text = Curriculums.Temp.Curriculums;
 
-            textBlockCurriculum.FontSize = Settings.TimetableSettings.FontSize;
+            textBlockCurriculum.FontSize = _settingsService.Settings.TimetableSettings.FontSize;
 
             switch (TimetableToShowIndex)
             {
@@ -1175,7 +1161,7 @@ namespace ZongziTEK.BlackboardSticker
 
         private void editCurriculumButton_Click(object sender, RoutedEventArgs e)
         {
-            if (Settings.TimetableSettings.IsTimetableEnabled)
+            if (_settingsService.Settings.TimetableSettings.IsTimetableEnabled)
             {
                 if (!_isTimetableEditorOpen)
                 {
@@ -1223,15 +1209,15 @@ namespace ZongziTEK.BlackboardSticker
 
         private void LoadTimetable()
         {
-            var classIslandConnectorService = App.ServiceManager.GetService<ClassIslandConnectorService>();
+            var classIslandConnectorService = _serviceManager.GetService<ClassIslandConnectorService>();
 
             if (classIslandConnectorService == null || classIslandConnectorService.IsConnected == false || !classIslandConnectorService.IsTimetableSyncEnabled) // 加载黑板贴本地课表
             {
-                if (File.Exists(GetDataPath() + TimetableFileName))
+                if (File.Exists(_settingsService.GetDataPath() + TimetableFileName))
                 {
                     try
                     {
-                        string text = File.ReadAllText(GetDataPath() + TimetableFileName);
+                        string text = File.ReadAllText(_settingsService.GetDataPath() + TimetableFileName);
                         Timetable = JsonConvert.DeserializeObject<Timetable>(text);
                     }
                     catch (Exception ex)
@@ -1285,7 +1271,7 @@ namespace ZongziTEK.BlackboardSticker
 
             _lessonIndex = -1;
 
-            double scale = (0.5 / 16) * Settings.TimetableSettings.FontSize + (1 - (0.5 / 16) * 24);
+            double scale = (0.5 / 16) * _settingsService.Settings.TimetableSettings.FontSize + (1 - (0.5 / 16) * 24);
             if (scale < 0.5) scale = 0.5;
             else if (scale > 1.6) scale = 1.6;
             ScaleTimetable.ScaleX = scale;
@@ -1338,7 +1324,7 @@ namespace ZongziTEK.BlackboardSticker
             }
 
             TimeSpan currentTime = new TimeSpan
-                (DateTime.Now.TimeOfDay.Hours, DateTime.Now.TimeOfDay.Minutes, DateTime.Now.TimeOfDay.Seconds) + TimeSpan.FromSeconds(Settings.TimetableSettings.TimeOffset);
+                (DateTime.Now.TimeOfDay.Hours, DateTime.Now.TimeOfDay.Minutes, DateTime.Now.TimeOfDay.Seconds) + TimeSpan.FromSeconds(_settingsService.Settings.TimetableSettings.TimeOffset);
 
             if (_timetableCurrent != null && _timetableCurrent.Count != 0)
             {
@@ -1380,7 +1366,7 @@ namespace ZongziTEK.BlackboardSticker
                     }
                     else ShowLastClassOverNotification(_timetableCurrent[_lessonIndex].IsStrongClassOverNotificationEnabled);
                 }
-                if (_lessonIndex + 1 < _timetableCurrent.Count && !_isInClass && currentTime == _timetableCurrent[_lessonIndex + 1].StartTime - TimeSpan.FromSeconds(Settings.TimetableSettings.BeginNotificationTime)) // 有下一节课，在下一节课开始的数秒前
+                if (_lessonIndex + 1 < _timetableCurrent.Count && !_isInClass && currentTime == _timetableCurrent[_lessonIndex + 1].StartTime - TimeSpan.FromSeconds(_settingsService.Settings.TimetableSettings.BeginNotificationTime)) // 有下一节课，在下一节课开始的数秒前
                 {
                     ShowClassBeginPreNotification(_timetableCurrent, _lessonIndex);
                 }
@@ -1442,7 +1428,7 @@ namespace ZongziTEK.BlackboardSticker
         {
             int nextLessonIndex = index + 1;
 
-            if (Settings.TimetableSettings.IsTimetableNotificationEnabled)
+            if (_settingsService.Settings.TimetableSettings.IsTimetableNotificationEnabled)
             {
                 string startTimeString = today[nextLessonIndex].StartTime.ToString(@"hh\:mm");
                 string endTimeString = today[nextLessonIndex].EndTime.ToString(@"hh\:mm");
@@ -1450,12 +1436,12 @@ namespace ZongziTEK.BlackboardSticker
                 string title = today[nextLessonIndex].Subject + "课 即将开始";
                 string subtitle = "此课程将从 " + startTimeString + " 开始，到 " + endTimeString + " 结束";
 
-                new TimetableNotificationWindow(title, subtitle, Settings.TimetableSettings.BeginNotificationTime, true).Show();
+                new TimetableNotificationWindow(title, subtitle, _settingsService.Settings.TimetableSettings.BeginNotificationTime, true).Show();
             }
 
-            if (Settings.TimetableSettings.IsBeginSpeechEnabled)
+            if (_settingsService.Settings.TimetableSettings.IsBeginSpeechEnabled)
             {
-                int timeLeft = Convert.ToInt32(Settings.TimetableSettings.BeginNotificationTime / 60);
+                int timeLeft = Convert.ToInt32(_settingsService.Settings.TimetableSettings.BeginNotificationTime / 60);
                 if (timeLeft > 0)
                 {
                     TTSHelper.PlayText("距上课还有" + timeLeft.ToString() + "分钟。" + "准备上课，" + today[nextLessonIndex].Subject + "课即将开始");
@@ -1471,7 +1457,7 @@ namespace ZongziTEK.BlackboardSticker
         {
             int nextLessonIndex = index + 1;
 
-            if (Settings.TimetableSettings.IsTimetableNotificationEnabled)
+            if (_settingsService.Settings.TimetableSettings.IsTimetableNotificationEnabled)
             {
                 string startTimeString = today[nextLessonIndex].StartTime.ToString(@"hh\:mm");
 
@@ -1480,7 +1466,7 @@ namespace ZongziTEK.BlackboardSticker
 
                 if (!today[index].IsStrongClassOverNotificationEnabled)
                 {
-                    new TimetableNotificationWindow(title, subtitle, Settings.TimetableSettings.OverNotificationTime, false).Show();
+                    new TimetableNotificationWindow(title, subtitle, _settingsService.Settings.TimetableSettings.OverNotificationTime, false).Show();
                 }
                 else
                 {
@@ -1491,7 +1477,7 @@ namespace ZongziTEK.BlackboardSticker
                 }
             }
 
-            if (Settings.TimetableSettings.IsOverSpeechEnabled)
+            if (_settingsService.Settings.TimetableSettings.IsOverSpeechEnabled)
             {
                 TTSHelper.PlayText("下课。下一节是" + today[nextLessonIndex].Subject + "课");
             }
@@ -1499,11 +1485,11 @@ namespace ZongziTEK.BlackboardSticker
 
         private void ShowLastClassOverNotification(bool isStrongNotificationEnabled)
         {
-            if (Settings.TimetableSettings.IsTimetableNotificationEnabled)
+            if (_settingsService.Settings.TimetableSettings.IsTimetableNotificationEnabled)
             {
                 if (!isStrongNotificationEnabled)
                 {
-                    new TimetableNotificationWindow("课堂结束", "", Settings.TimetableSettings.OverNotificationTime, false).Show();
+                    new TimetableNotificationWindow("课堂结束", "", _settingsService.Settings.TimetableSettings.OverNotificationTime, false).Show();
                 }
                 else
                 {
@@ -1513,7 +1499,7 @@ namespace ZongziTEK.BlackboardSticker
                 }
             }
 
-            if (Settings.TimetableSettings.IsOverSpeechEnabled)
+            if (_settingsService.Settings.TimetableSettings.IsOverSpeechEnabled)
             {
                 TTSHelper.PlayText("课堂结束");
             }
@@ -1521,7 +1507,7 @@ namespace ZongziTEK.BlackboardSticker
 
         private void ScrollToCurrentLesson()
         {
-            if (Settings.TimetableSettings.IsTimetableEnabled && StackPanelShowTimetable.ActualHeight > (ScrollViewerShowCurriculum.ActualHeight - 32))
+            if (_settingsService.Settings.TimetableSettings.IsTimetableEnabled && StackPanelShowTimetable.ActualHeight > (ScrollViewerShowCurriculum.ActualHeight - 32))
             {
                 int extraMarginCount = 0;
                 double scale = ScaleTimetable.ScaleX;
@@ -1706,7 +1692,7 @@ namespace ZongziTEK.BlackboardSticker
             IWshShortcut wshShortcut = (IWshShortcut)shell.CreateShortcut(filePath);
             Process.Start("explorer.exe", wshShortcut.TargetPath);
 
-            if (Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
+            if (_settingsService.Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
         }
         private void buttonExplorer_Click(object sender, RoutedEventArgs e)
         {
@@ -1716,7 +1702,7 @@ namespace ZongziTEK.BlackboardSticker
             }
             catch (Exception) { }
 
-            if (Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
+            if (_settingsService.Settings.Automation.IsBottomMost) WindowsHelper.SetBottom(window);
         }
         private void ButtonReloadLauncher_Click(object sender, RoutedEventArgs e)
         {
@@ -1797,20 +1783,9 @@ namespace ZongziTEK.BlackboardSticker
         }
         #endregion
 
-        private bool _isSettingsLoaded = false;
-
-        private void LoadSettings()
+        private void InitializeSettings()
         {
-            if (File.Exists(System.AppDomain.CurrentDomain.SetupInformation.ApplicationBase + SettingsFileName))
-            {
-                try
-                {
-                    string text = File.ReadAllText(SettingsFileName);
-                    Settings = JsonConvert.DeserializeObject<Settings>(text);
-                }
-                catch { }
-            }
-            else
+            if (_settingsService.IsFirstRun)
             {
                 iconShowSettingsPanel.Visibility = Visibility.Collapsed;
                 WelcomeWindow welcomeWindow = new WelcomeWindow();
@@ -1818,22 +1793,9 @@ namespace ZongziTEK.BlackboardSticker
                 welcomeWindow.Show();
             }
 
-            ToggleButtonLock.IsChecked = Settings.Blackboard.IsLocked;
+            ToggleButtonLock.IsChecked = _settingsService.Settings.Blackboard.IsLocked;
 
-            if (Settings.Automation.IsAutoHideHugoAssistantEnabled) timerHideSeewoServiceAssistant.Start();
-
-            _isSettingsLoaded = true;
-        }
-        public static Settings Settings = new();
-        public const string SettingsFileName = "Settings.json";
-        public static void SaveSettings()
-        {
-            string text = JsonConvert.SerializeObject(Settings, Formatting.Indented);
-            try
-            {
-                File.WriteAllText(SettingsFileName, text);
-            }
-            catch { }
+            if (_settingsService.Settings.Automation.IsAutoHideHugoAssistantEnabled) timerHideSeewoServiceAssistant.Start();
         }
         #endregion
 
@@ -1931,7 +1893,7 @@ namespace ZongziTEK.BlackboardSticker
         #region Check
         private void SystemEvents_UserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
         {
-            if (Settings.Look.Theme == 0) SetTheme();
+            if (_settingsService.Settings.Look.Theme == 0) SetTheme();
         }
 
         public static bool IsSystemThemeLight()
@@ -2002,10 +1964,10 @@ namespace ZongziTEK.BlackboardSticker
         {
             _frameInfoPages.Clear();
 
-            if (Settings.InfoBoard.IsDatePageEnabled) _frameInfoPages.Add(new DatePage());
-            if (Settings.InfoBoard.IsCountdownPageEnabled) _frameInfoPages.Add(new CountdownPage());
-            if (Settings.InfoBoard.IsWeatherPageEnabled) _frameInfoPages.Add(new WeatherPage());
-            if (Settings.InfoBoard.IsWeatherForecastPageEnabled) _frameInfoPages.Add(new WeatherForecastPage());
+            if (_settingsService.Settings.InfoBoard.IsDatePageEnabled) _frameInfoPages.Add(new DatePage());
+            if (_settingsService.Settings.InfoBoard.IsCountdownPageEnabled) _frameInfoPages.Add(new CountdownPage());
+            if (_settingsService.Settings.InfoBoard.IsWeatherPageEnabled) _frameInfoPages.Add(new WeatherPage());
+            if (_settingsService.Settings.InfoBoard.IsWeatherForecastPageEnabled) _frameInfoPages.Add(new WeatherForecastPage());
 
             if (_frameInfoPages.Count == 0) return;
 
@@ -2031,36 +1993,12 @@ namespace ZongziTEK.BlackboardSticker
             System.Windows.Application.Current.Shutdown();
         }
 
-        public static string GetDataPath()
-        {
-            string path;
-
-            if (Settings.Storage.IsFilesSavingWithProgram)
-            {
-                path = System.AppDomain.CurrentDomain.BaseDirectory;
-            }
-            else
-            {
-                path = Settings.Storage.DataPath;
-                if (!path.EndsWith("\\") || !path.EndsWith("/"))
-                {
-                    path += "\\";
-                }
-
-                if (!new DirectoryInfo(path).Exists)
-                {
-                    try { new DirectoryInfo(path).Create(); }
-                    catch { }
-                }
-            }
-            return path;
-        }
-
-        public static void SetTheme()
+        public void SetTheme()
         {
             MainWindow window = Application.Current.MainWindow as MainWindow;
+            var settings = _settingsService.Settings;
 
-            if (Settings.Look.Theme == 1 || (Settings.Look.Theme == 0 && IsSystemThemeLight())) // 浅色模式
+            if (settings.Look.Theme == 1 || (settings.Look.Theme == 0 && IsSystemThemeLight())) // 浅色模式
             {
                 ThemeManager.SetRequestedTheme(window, ElementTheme.Light);
                 ResourceDictionary resourceDictionary = new ResourceDictionary() { Source = new Uri("Style/Light.xaml", UriKind.Relative) };
@@ -2082,7 +2020,7 @@ namespace ZongziTEK.BlackboardSticker
                     }
                 }
             }
-            else if (Settings.Look.Theme == 2 || (Settings.Look.Theme == 0 && (!IsSystemThemeLight()))) // 深色模式
+            else if (settings.Look.Theme == 2 || (settings.Look.Theme == 0 && (!IsSystemThemeLight()))) // 深色模式
             {
                 ThemeManager.SetRequestedTheme(window, ElementTheme.Dark);
                 ResourceDictionary resourceDictionary = new ResourceDictionary() { Source = new Uri("Style/Dark.xaml", UriKind.Relative) };
@@ -2149,7 +2087,7 @@ namespace ZongziTEK.BlackboardSticker
                 return true;
             }, IntPtr.Zero);
 
-            int targetIndex = Settings.Look.TargetMonitor;
+            int targetIndex = _settingsService.Settings.Look.TargetMonitor;
             if (monitorWorkAreas.Count == 0)
             {
                 monitorWorkAreas.Add(SystemParameters.WorkArea);
@@ -2229,16 +2167,17 @@ namespace ZongziTEK.BlackboardSticker
             }), DispatcherPriority.Render);
         }
 
-        public static bool GetIsLightTheme()
+        public bool GetIsLightTheme()
         {
-            if (Settings.Look.Theme == 1 || (Settings.Look.Theme == 0 && IsSystemThemeLight())) return true;
+            var settings = _settingsService.Settings;
+            if (settings.Look.Theme == 1 || (settings.Look.Theme == 0 && IsSystemThemeLight())) return true;
             else return false;
         }
 
-        public static void CheckUpdate()
+        public void CheckUpdate()
         {
             AutoUpdater.PersistenceProvider = new JsonFilePersistenceProvider("AutoUpdater.json");
-            switch (Settings.Update.UpdateChannel)
+            switch (_settingsService.Settings.Update.UpdateChannel)
             {
                 case 6: // Preview 频道
                     AutoUpdater.Start($"https://update.zongzitek.top/zbsupdatepreview.xml");

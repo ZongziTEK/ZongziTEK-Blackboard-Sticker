@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -16,6 +17,7 @@ namespace ZongziTEK.BlackboardSticker.Controls.DialogContents
     /// </summary>
     public partial class WeatherCityPicker : UserControl
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public WeatherCityPicker()
         {
             InitializeComponent();
@@ -95,7 +97,7 @@ namespace ZongziTEK.BlackboardSticker.Controls.DialogContents
                             GroupName = "WeatherCity"
                         };
 
-                        if (city.CityCode == MainWindow.Settings.InfoBoard.WeatherCity)
+                        if (city.CityCode == SettingsService.Settings.InfoBoard.WeatherCity)
                         {
                             radioButton.IsChecked = true;
                             expander.IsExpanded = true;
@@ -139,8 +141,8 @@ namespace ZongziTEK.BlackboardSticker.Controls.DialogContents
                 .FirstOrDefault(c => c.Name == cityName);
             string cityCode = city.CityCode;
 
-            MainWindow.Settings.InfoBoard.WeatherCity = cityCode;
-            MainWindow.SaveSettings();
+            SettingsService.Settings.InfoBoard.WeatherCity = cityCode;
+            SettingsService.Save();
         }
     }
 }

@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -64,7 +65,7 @@ namespace ZongziTEK.BlackboardSticker.Helpers.Weather
 
         public static void UpdateXiaomiWeather()
         {
-            xiaomiWeather = GetXiaomiWeather(MainWindow.Settings.InfoBoard.WeatherCity);
+            xiaomiWeather = GetXiaomiWeather(App.GetService<SettingsService>().Settings.InfoBoard.WeatherCity);
             try
             {
                 File.WriteAllText(xiaomiWeatherFilePath, JsonConvert.SerializeObject(xiaomiWeather, Formatting.Indented));

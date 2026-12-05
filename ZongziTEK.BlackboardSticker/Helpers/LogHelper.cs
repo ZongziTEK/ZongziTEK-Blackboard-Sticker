@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -33,7 +34,8 @@ namespace ZongziTEK.BlackboardSticker.Helpers
             }
             try
             {
-                var file = MainWindow.GetDataPath() + LogFile;
+                var dataPath = App.TryGetService<SettingsService>()?.GetDataPath() ?? AppDomain.CurrentDomain.BaseDirectory;
+                var file = dataPath + LogFile;
                 StreamWriter sw = new StreamWriter(file, true);
                 sw.WriteLine(string.Format("{0} [{1}] {2}", DateTime.Now.ToString("O"), strLogType, str));
                 sw.Close();

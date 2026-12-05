@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -20,11 +21,12 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.InfoBoardSettingsPages
     /// </summary>
     public partial class InfoBoardGenericSettingsPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public InfoBoardGenericSettingsPage()
         {
             InitializeComponent();
 
-            DataContext = MainWindow.Settings.InfoBoard;
+            DataContext = SettingsService.Settings.InfoBoard;
 
             CheckBoxes = new List<CheckBox>
             {
@@ -39,7 +41,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.InfoBoardSettingsPages
 
         private void CheckBox_Checked(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
 
             bool HasNoCheckBoxSelected = true;
 

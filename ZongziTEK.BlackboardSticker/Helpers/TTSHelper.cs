@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Net.NetworkInformation;
 using System.Speech.Synthesis;
 using System.Threading.Tasks;
@@ -24,7 +25,7 @@ namespace ZongziTEK.BlackboardSticker.Helpers
             try
             {
                 var voices = EdgeTtsVoiceHelper.GetVoices();
-                int index = MainWindow.Settings.TimetableSettings.Voice;
+                int index = App.GetService<SettingsService>().Settings.TimetableSettings.Voice;
 
                 if (index < 0 || index >= voices.Count)
                 {

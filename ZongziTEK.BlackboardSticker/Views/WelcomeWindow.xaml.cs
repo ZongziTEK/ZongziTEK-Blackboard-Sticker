@@ -1,4 +1,5 @@
-﻿using iNKORE.UI.WPF.Modern.Media.Animation;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using iNKORE.UI.WPF.Modern.Media.Animation;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,7 +27,7 @@ namespace ZongziTEK.BlackboardSticker.Views
         {
             InitializeComponent();
 
-            MainWindow.SaveSettings();
+            App.GetService<SettingsService>().Save();
 
             NavigationViewRoot.SelectedItem = NavigationViewRoot.MenuItems[0];
         }

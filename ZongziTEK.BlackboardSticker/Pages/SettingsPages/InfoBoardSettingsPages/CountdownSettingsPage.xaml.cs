@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -20,26 +21,27 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.InfoBoardSettingsPages
     /// </summary>
     public partial class CountdownSettingsPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public CountdownSettingsPage()
         {
             InitializeComponent();
 
-            DataContext = MainWindow.Settings.InfoBoard;
+            DataContext = SettingsService.Settings.InfoBoard;
         }
 
         private void TextBoxName_TextChanged(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
 
         private void DatePicker_SelectedDateChanged(object sender, SelectionChangedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
 
         private void SliderWarnThreshold_ValueChanged(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
     }
 }

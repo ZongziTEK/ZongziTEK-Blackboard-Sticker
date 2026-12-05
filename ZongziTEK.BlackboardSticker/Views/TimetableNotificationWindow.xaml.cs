@@ -1,4 +1,5 @@
-﻿using iNKORE.UI.WPF.Common;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using iNKORE.UI.WPF.Common;
 using iNKORE.UI.WPF.Modern.Controls.Helpers;
 using System;
 using System.Collections.Generic;
@@ -28,11 +29,12 @@ namespace ZongziTEK.BlackboardSticker.Views
     /// </summary>
     public partial class TimetableNotificationWindow : Window
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public TimetableNotificationWindow(string title, string subtitle, double time, bool isTextTimeVisible)
         {
             InitializeComponent();
 
-            if (MainWindow.Settings.Look.IsWindowChromeDisabled) // AllowTransparency
+            if (SettingsService.Settings.Look.IsWindowChromeDisabled) // AllowTransparency
             {
                 WindowsHelper.SetAllowTransparency(this);
             }
@@ -208,7 +210,7 @@ namespace ZongziTEK.BlackboardSticker.Views
         {
             _isNotificationMinimized = true;
 
-            if (!MainWindow.Settings.TimetableSettings.IsClickToHideNotificationEnabled) // 当禁用点击隐藏通知时，允许在处于小岛模式时穿透鼠标事件
+            if (!SettingsService.Settings.TimetableSettings.IsClickToHideNotificationEnabled) // 当禁用点击隐藏通知时，允许在处于小岛模式时穿透鼠标事件
             {
                 WindowsHelper.SetWindowExTransparent(this);
             }
@@ -320,7 +322,7 @@ namespace ZongziTEK.BlackboardSticker.Views
             }
             else if (!_isNotificationHidden)
             {
-                if (MainWindow.Settings.TimetableSettings.IsClickToHideNotificationEnabled) HideNotification();
+                if (SettingsService.Settings.TimetableSettings.IsClickToHideNotificationEnabled) HideNotification();
             }
         }
     }

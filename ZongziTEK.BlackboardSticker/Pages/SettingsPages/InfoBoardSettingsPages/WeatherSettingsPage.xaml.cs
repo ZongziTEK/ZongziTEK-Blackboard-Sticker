@@ -1,4 +1,5 @@
-﻿using iNKORE.UI.WPF.Modern.Controls;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using iNKORE.UI.WPF.Modern.Controls;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -22,11 +23,12 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.InfoBoardSettingsPages
     /// </summary>
     public partial class WeatherSettingsPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public WeatherSettingsPage()
         {
             InitializeComponent();
 
-            DataContext = MainWindow.Settings.InfoBoard;
+            DataContext = SettingsService.Settings.InfoBoard;
         }
 
         private async void ButtonEditWeatherCity_Click(object sender, RoutedEventArgs e)
@@ -43,7 +45,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.InfoBoardSettingsPages
 
         private void ToggleSwitchIsRainForecastOnly_Toggled(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
     }
 }

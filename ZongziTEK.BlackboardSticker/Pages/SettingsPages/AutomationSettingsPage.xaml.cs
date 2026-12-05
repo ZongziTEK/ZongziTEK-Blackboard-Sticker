@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -21,11 +22,12 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
     /// </summary>
     public partial class AutomationSettingsPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public AutomationSettingsPage()
         {
             InitializeComponent();
 
-            DataContext = MainWindow.Settings.Automation;
+            DataContext = SettingsService.Settings.Automation;
         }
 
         private void HyperlinkButton_PreviewMouseUp(object sender, MouseButtonEventArgs e)
@@ -35,9 +37,9 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
 
         private void ToggleSwitchIsAutoHideHugoAssistantEnabled_Toggled(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
 
-            if (MainWindow.Settings.Automation.IsAutoHideHugoAssistantEnabled && MainWindow.IsSeewoServiceAssistantHidden == false)
+            if (SettingsService.Settings.Automation.IsAutoHideHugoAssistantEnabled && MainWindow.IsSeewoServiceAssistantHidden == false)
                 (Application.Current.MainWindow as MainWindow).timerHideSeewoServiceAssistant.Start();
             else
                 (Application.Current.MainWindow as MainWindow).timerHideSeewoServiceAssistant.Stop();

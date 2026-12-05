@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -22,11 +23,12 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
     /// </summary>
     public partial class AboutPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public AboutPage()
         {
             InitializeComponent();
 
-            DataContext = MainWindow.Settings.Update;
+            DataContext = SettingsService.Settings.Update;
 
             Version version = Assembly.GetExecutingAssembly().GetName().Version;
             TextBlockVersion.Text = version.ToString();
@@ -39,11 +41,11 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
 
         private void ToggleSwitchAutoUpdate_Toggled(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
 
-            if (MainWindow.Settings.Update.IsUpdateAutomatic)
+            if (SettingsService.Settings.Update.IsUpdateAutomatic)
             {
-                MainWindow.CheckUpdate();
+                (Application.Current.MainWindow as MainWindow)?.CheckUpdate();
             }
         }
     }

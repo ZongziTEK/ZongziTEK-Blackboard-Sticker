@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -30,6 +31,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
     /// </summary>
     public partial class WeatherForecastPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public WeatherForecastPage()
         {
             InitializeComponent();
@@ -46,7 +48,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
             Timer_Tick(null, null);
-            MainWindow.Settings.InfoBoard.PropertyChanged += InfoBoard_PropertyChanged;
+            SettingsService.Settings.InfoBoard.PropertyChanged += InfoBoard_PropertyChanged;
             timer.Start();
         }
 
@@ -85,7 +87,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
 
                         if (forecastWeather != null)
                         {
-                            if (lastCityCode != MainWindow.Settings.InfoBoard.WeatherCity)
+                            if (lastCityCode != SettingsService.Settings.InfoBoard.WeatherCity)
                             {
                                 UpdateXiaomiWeather();
                             }
@@ -102,11 +104,11 @@ namespace ZongziTEK.BlackboardSticker.Pages
                 }
 
                 forecastWeather = xiaomiWeather.ForecastDaily;
-                lastCityCode = MainWindow.Settings.InfoBoard.WeatherCity;
+                lastCityCode = SettingsService.Settings.InfoBoard.WeatherCity;
 
                 Dispatcher.BeginInvoke(() =>
                 {
-                    if (MainWindow.Settings.InfoBoard.IsRainForecastOnly)
+                    if (SettingsService.Settings.InfoBoard.IsRainForecastOnly)
                     {
                         ShowRainForecast();
                         ViewboxRainForecast.Visibility = Visibility.Visible;
@@ -126,7 +128,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
         private void ShowFullForecast()
         {
             int countLimit = 4;
-            if (MainWindow.Settings.Look.LookMode != 0)
+            if (SettingsService.Settings.Look.LookMode != 0)
                 countLimit = 2;
 
             ForecastWeatherItemDatas.Clear();
@@ -181,7 +183,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
                 foreach (var forecastWeather in forecastWeather.Weather.Values)
                 {
                     int countLimit = 3;
-                    if (MainWindow.Settings.Look.LookMode != 0)
+                    if (SettingsService.Settings.Look.LookMode != 0)
                         countLimit = 2;
                     if (index > countLimit)
                         break;
@@ -248,7 +250,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
         private void Page_Unloaded(object sender, EventArgs e)
         {
             timer.Stop();
-            MainWindow.Settings.InfoBoard.PropertyChanged -= InfoBoard_PropertyChanged;
+            SettingsService.Settings.InfoBoard.PropertyChanged -= InfoBoard_PropertyChanged;
         }
     }
 }

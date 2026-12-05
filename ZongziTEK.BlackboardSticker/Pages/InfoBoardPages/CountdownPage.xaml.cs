@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -22,6 +23,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
     /// </summary>
     public partial class CountdownPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public CountdownPage()
         {
             InitializeComponent();
@@ -44,9 +46,9 @@ namespace ZongziTEK.BlackboardSticker.Pages
 
         private void Timer_Tick(object sender, EventArgs e)
         {
-            TimeSpan timeSpan = MainWindow.Settings.InfoBoard.CountdownDate - DateTime.Now;
-            string countdownName = MainWindow.Settings.InfoBoard.CountdownName;
-            if (MainWindow.Settings.InfoBoard.CountdownName != null && MainWindow.Settings.InfoBoard.CountdownName.Length == 0) countdownName = "倒数日";
+            TimeSpan timeSpan = SettingsService.Settings.InfoBoard.CountdownDate - DateTime.Now;
+            string countdownName = SettingsService.Settings.InfoBoard.CountdownName;
+            if (SettingsService.Settings.InfoBoard.CountdownName != null && SettingsService.Settings.InfoBoard.CountdownName.Length == 0) countdownName = "倒数日";
             if (timeSpan.TotalDays < 0)
             {
                 LabelDays.Foreground = new SolidColorBrush(Color.FromArgb(255, 0, 204, 0));
@@ -55,7 +57,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
             }
             else
             {
-                if (timeSpan.Days < MainWindow.Settings.InfoBoard.CountdownWarnDays) LabelDays.Foreground = Brushes.Red;
+                if (timeSpan.Days < SettingsService.Settings.InfoBoard.CountdownWarnDays) LabelDays.Foreground = Brushes.Red;
                 else LabelDays.Foreground = new SolidColorBrush(Color.FromArgb(255, 0, 204, 0));
                 LabelName.Text = "距离" + countdownName + "还有";
             }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -27,7 +28,7 @@ namespace ZongziTEK.BlackboardSticker.Views
         {
             InitializeComponent();
 
-            if (MainWindow.Settings.Look.IsWindowChromeDisabled) // AllowTransparency
+            if (App.GetService<SettingsService>().Settings.Look.IsWindowChromeDisabled) // AllowTransparency
             {
                 WindowsHelper.SetAllowTransparency(this);
             }

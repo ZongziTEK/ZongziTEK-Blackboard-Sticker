@@ -23,13 +23,15 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
     /// </summary>
     public partial class InteractionsSettingsPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
+        private ServiceManager ServiceManager { get; } = App.GetService<ServiceManager>();
         public Interactions InteractionsSettings { get; set; }
 
         public InteractionsSettingsPage()
         {
             InitializeComponent();
 
-            InteractionsSettings = MainWindow.Settings.Interactions;
+            InteractionsSettings = SettingsService.Settings.Interactions;
             InteractionsSettings.PropertyChanged += InteractionsSettings_PropertyChanged;
 
             DataContext = this;
@@ -37,19 +39,19 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
 
         private void InteractionsSettings_PropertyChanged(object sender, PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(Interactions.IsClassIslandConnectorEnabled) && App.ServiceManager != null)
+            if (e.PropertyName == nameof(Interactions.IsClassIslandConnectorEnabled))
             {
                 if (InteractionsSettings.IsClassIslandConnectorEnabled)
                 {
-                    App.ServiceManager.RegisterService<ClassIslandConnectorService>();
+                    ServiceManager.RegisterService<ClassIslandConnectorService>();
                 }
                 else
                 {
-                    App.ServiceManager.RemoveService<ClassIslandConnectorService>();
+                    ServiceManager.RemoveService<ClassIslandConnectorService>();
                 }
             }
 
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
 
         private void InteractionsSettingsPage_OnUnloaded(object sender, RoutedEventArgs e)

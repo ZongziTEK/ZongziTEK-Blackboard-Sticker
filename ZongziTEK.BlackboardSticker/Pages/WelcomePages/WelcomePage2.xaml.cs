@@ -1,4 +1,5 @@
-﻿using iNKORE.UI.WPF.Controls;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using iNKORE.UI.WPF.Controls;
 using iNKORE.UI.WPF.Modern;
 using iNKORE.UI.WPF.Modern.Controls;
 using Microsoft.Win32;
@@ -26,6 +27,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.WelcomePages
     /// </summary>
     public partial class WelcomePage2 : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public WelcomePage2()
         {
             InitializeComponent();
@@ -54,26 +56,26 @@ namespace ZongziTEK.BlackboardSticker.Pages.WelcomePages
 
         private void BorderNormal_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            MainWindow.Settings.Look.LookMode = 0;
+            SettingsService.Settings.Look.LookMode = 0;
             UpdateInterfaceStateAndSaveSettings();
         }
 
         private void BorderLiteWithClock_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            MainWindow.Settings.Look.LookMode = 1;
+            SettingsService.Settings.Look.LookMode = 1;
             UpdateInterfaceStateAndSaveSettings();
         }
 
         private void BorderLiteWithInfoBoard_MouseUp(object sender, MouseButtonEventArgs e)
         {
-            MainWindow.Settings.Look.LookMode = 2;
+            SettingsService.Settings.Look.LookMode = 2;
             UpdateInterfaceStateAndSaveSettings();
         }
 
         private void UpdateInterfaceStateAndSaveSettings()
         {
-            MainWindow.SaveSettings();
-            mainWindow.SwitchLookMode(MainWindow.Settings.Look.LookMode);
+            SettingsService.Save();
+            mainWindow.SwitchLookMode(SettingsService.Settings.Look.LookMode);
 
             foreach (Border border in StackPanelOptions.Children)
             {
@@ -98,7 +100,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.WelcomePages
                 }
             }
 
-            switch (MainWindow.Settings.Look.LookMode)
+            switch (SettingsService.Settings.Look.LookMode)
             {
                 case 0:
                     SetSelectedStyle(BorderNormal);

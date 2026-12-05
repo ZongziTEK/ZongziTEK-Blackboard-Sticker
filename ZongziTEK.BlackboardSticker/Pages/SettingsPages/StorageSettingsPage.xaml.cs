@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -20,22 +21,23 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
     /// </summary>
     public partial class StorageSettingsPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public StorageSettingsPage()
         {
             InitializeComponent();
 
-            DataContext = MainWindow.Settings.Storage;
+            DataContext = SettingsService.Settings.Storage;
         }
 
         private void ToggleSwitchIsFilesSavingWithProgram_Toggled(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
 
         private void TextBoxDataPath_TextChanged(object sender, TextChangedEventArgs e)
         {
-            MainWindow.Settings.Storage.DataPath = TextBoxDataPath.Text;            
-            MainWindow.SaveSettings();
+            SettingsService.Settings.Storage.DataPath = TextBoxDataPath.Text;
+            SettingsService.Save();
         }
 
         private void ButtonBrowse_Click(object sender, RoutedEventArgs e)

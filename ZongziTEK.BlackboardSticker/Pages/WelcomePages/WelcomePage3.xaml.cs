@@ -1,4 +1,5 @@
-﻿using iNKORE.UI.WPF.Modern.Controls;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using iNKORE.UI.WPF.Modern.Controls;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -26,7 +27,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.WelcomePages
         {
             InitializeComponent();
 
-            DataContext = MainWindow.Settings.InfoBoard;
+            DataContext = App.GetService<SettingsService>().Settings.InfoBoard;
         }
 
         private async void ButtonEditWeatherCity_Click(object sender, RoutedEventArgs e)

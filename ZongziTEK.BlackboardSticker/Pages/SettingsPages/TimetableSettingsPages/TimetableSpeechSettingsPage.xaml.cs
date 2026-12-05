@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -23,13 +24,14 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.TimetableSettingsPages
     /// </summary>
     public partial class TimetableSpeechSettingsPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public TimetableSpeechSettingsPage()
         {
             InitializeComponent();
 
-            DataContext = MainWindow.Settings.TimetableSettings;
+            DataContext = SettingsService.Settings.TimetableSettings;
 
-            if (!MainWindow.Settings.TimetableSettings.IsTimetableEnabled)
+            if (!SettingsService.Settings.TimetableSettings.IsTimetableEnabled)
             {
                 ScrollViewerRoot.Visibility = Visibility.Collapsed;
                 LabelTimetableDisabledHint.Visibility = Visibility.Visible;
@@ -52,7 +54,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.TimetableSettingsPages
 
                 ComboBoxVoice.Items.Add(item);
 
-                if(voiceItem.Index == MainWindow.Settings.TimetableSettings.Voice)
+                if(voiceItem.Index == SettingsService.Settings.TimetableSettings.Voice)
                 {
                     ComboBoxVoice.SelectedItem = item;
                 }
@@ -66,7 +68,7 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.TimetableSettingsPages
 
         private void CheckBox_Checked(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
 
         private class VoiceItem
@@ -79,8 +81,8 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.TimetableSettingsPages
         {
             if (!isLoaded) return;
             
-            MainWindow.Settings.TimetableSettings.Voice = voiceItems[ComboBoxVoice.SelectedIndex].Index;
-            MainWindow.SaveSettings();
+            SettingsService.Settings.TimetableSettings.Voice = voiceItems[ComboBoxVoice.SelectedIndex].Index;
+            SettingsService.Save();
         }
 
         private void ButtonResetVoice_Click(object sender, RoutedEventArgs e)

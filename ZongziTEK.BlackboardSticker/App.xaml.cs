@@ -1,11 +1,10 @@
-﻿using Sentry;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Sentry;
 using System;
 using System.Diagnostics;
-using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Windows;
-using System.Windows.Data;
 using ZongziTEK.BlackboardSticker.Helpers;
 using ZongziTEK.BlackboardSticker.Services;
 using MessageBox = iNKORE.UI.WPF.Modern.Controls.MessageBox;
@@ -18,9 +17,20 @@ namespace ZongziTEK.BlackboardSticker
     public partial class App : Application
     {
         Mutex mutex;
-        private ServiceManager? _serviceManager;
+        private ServiceProvider _serviceProvider;
 
-        public static ServiceManager? ServiceManager => ((App)Current)._serviceManager;
+        public static IServiceProvider Services =>
+            ((App)Current)._serviceProvider
+            ?? throw new InvalidOperationException("服务容器尚未初始化。");
+
+        public static T GetService<T>() where T : notnull =>
+            Services.GetRequiredService<T>();
+
+        public static T TryGetService<T>()
+        {
+            var services = ((App)Current)._serviceProvider;
+            return services == null ? default : services.GetService<T>();
+        }
 
         public App()
         {
@@ -49,18 +59,36 @@ namespace ZongziTEK.BlackboardSticker
             {
                 MessageBox.Show("已有一个黑板贴正在运行", "ZongziTEK 黑板贴", MessageBoxButton.OK, MessageBoxImage.Warning);
                 Shutdown();
+                return;
             }
 
-            // Service Manager
-            _serviceManager = new ServiceManager();
+            var services = new ServiceCollection();
+            ConfigureServices(services);
+            _serviceProvider = services.BuildServiceProvider();
+
+            GetService<SettingsService>().Load();
+
+            var mainWindow = GetService<MainWindow>();
+            MainWindow = mainWindow;
+            mainWindow.Show();
         }
 
         protected override void OnExit(ExitEventArgs e)
         {
-            // Service Manager
-            if (_serviceManager != null)
+            try
             {
-                _serviceManager?.RemoveAllServicesAsync().GetAwaiter().GetResult();
+                TryGetService<ServiceManager>()?.RemoveAllServicesAsync().GetAwaiter().GetResult();
+            }
+            finally
+            {
+                try
+                {
+                    TryGetService<SettingsService>()?.Save();
+                }
+                finally
+                {
+                    _serviceProvider?.Dispose();
+                }
             }
 
             base.OnExit(e);
@@ -81,74 +109,4 @@ namespace ZongziTEK.BlackboardSticker
             }
         }
     }
-
-    #region Converters
-    [ValueConversion(typeof(bool), typeof(bool))]
-    public class InverseBooleanConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-        {
-            if (targetType != typeof(bool)) throw new InvalidOperationException("The target must be a boolean");
-            return !(bool)value;
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
-        {
-            throw new NotSupportedException();
-        }
-    }
-
-    [ValueConversion(typeof(string), typeof(Visibility))]
-    public class TextEmptyToCollapsedConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            string text = value as string;
-            return string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            throw new NotSupportedException();
-        }
-    }
-
-    [ValueConversion(typeof(bool), typeof(Visibility))]
-    public class BoolToVisibilityConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            if (!(value is bool))
-                return DependencyProperty.UnsetValue;
-
-            bool boolValue = (bool)value;
-
-            return boolValue ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            throw new NotImplementedException();
-        }
-    }
-
-    [ValueConversion(typeof(bool), typeof(Visibility))]
-    public class InverseBoolToVisibilityConverter : IValueConverter
-    {
-        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            if (!(value is bool))
-                return DependencyProperty.UnsetValue;
-
-            bool boolValue = (bool)value;
-
-            return boolValue ? Visibility.Collapsed : Visibility.Visible;
-        }
-
-        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
-        {
-            throw new NotImplementedException();
-        }
-    }
-    #endregion
 }

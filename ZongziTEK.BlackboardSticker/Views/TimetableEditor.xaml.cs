@@ -27,21 +27,23 @@ namespace ZongziTEK.BlackboardSticker.Views
     /// </summary>
     public partial class TimetableEditor : Window
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
+        private ServiceManager ServiceManager { get; } = App.GetService<ServiceManager>();
         public TimetableEditor()
         {
             InitializeComponent();
 
-            var classIslandConnectorService = App.ServiceManager.GetService<ClassIslandConnectorService>();
+            var classIslandConnectorService = ServiceManager.GetService<ClassIslandConnectorService>();
             if (classIslandConnectorService != null && classIslandConnectorService.IsConnected && classIslandConnectorService.IsTimetableSyncEnabled)
             {
                 InfoBarSharedTimetableEnabled.IsOpen = true;
             }
 
-            if (File.Exists(MainWindow.GetDataPath() + MainWindow.TimetableFileName))
+            if (File.Exists(SettingsService.GetDataPath() + MainWindow.TimetableFileName))
             {
                 try
                 {
-                    string text = File.ReadAllText(MainWindow.GetDataPath() + MainWindow.TimetableFileName);
+                    string text = File.ReadAllText(SettingsService.GetDataPath() + MainWindow.TimetableFileName);
                     Timetable = JsonConvert.DeserializeObject<Timetable>(text);
                 }
                 catch { }
@@ -80,7 +82,7 @@ namespace ZongziTEK.BlackboardSticker.Views
             string text = JsonConvert.SerializeObject(Timetable, Formatting.Indented);
             try
             {
-                File.WriteAllText(MainWindow.GetDataPath() + MainWindow.TimetableFileName, text);
+                File.WriteAllText(SettingsService.GetDataPath() + MainWindow.TimetableFileName, text);
             }
             catch { }
             isEdited = false;
@@ -231,7 +233,7 @@ namespace ZongziTEK.BlackboardSticker.Views
                 item.LessonDeleting += Item_LessonDeleting;
                 ListStackPanel.Children.Add(item);
 
-                if (MainWindow.Settings.Look.IsAnimationEnhanced)
+                if (SettingsService.Settings.Look.IsAnimationEnhanced)
                 {
                     DoubleAnimation opacityAnimation = new()
                     {

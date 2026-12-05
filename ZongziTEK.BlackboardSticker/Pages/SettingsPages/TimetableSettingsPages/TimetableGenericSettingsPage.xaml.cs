@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -20,50 +21,51 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages.TimetableSettingsPages
     /// </summary>
     public partial class TimetableGenericSettingsPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public TimetableGenericSettingsPage()
         {
             InitializeComponent();
 
-            DataContext = MainWindow.Settings.TimetableSettings;
+            DataContext = SettingsService.Settings.TimetableSettings;
         }
 
         private void ToggleSwitchUseTimetable_Toggled(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
 
             (Application.Current.MainWindow as MainWindow).LoadTimetableOrCurriculum();
         }
 
         private void ToggleSwitchIsTimetableNotificationEnabled_Toggled(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
 
         private void SliderBeginNotificationTime_ValueChanged(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
 
         private void SliderOverNotificationTime_ValueChanged(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
 
         private void SliderFontSize_ValueChanged(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
 
             (Application.Current.MainWindow as MainWindow).LoadTimetableOrCurriculum();
         }
 
         private void SliderTimeOffset_ValueChanged(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
 
         private void ToggleSwitchIsClickToHideNotificationEnabled_Toggled(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
     }
 }

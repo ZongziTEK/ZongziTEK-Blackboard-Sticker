@@ -1,4 +1,5 @@
-﻿using iNKORE.UI.WPF.Controls;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using iNKORE.UI.WPF.Controls;
 using iNKORE.UI.WPF.Modern;
 using iNKORE.UI.WPF.Modern.Common.IconKeys;
 using iNKORE.UI.WPF.Modern.Controls;
@@ -165,7 +166,7 @@ namespace ZongziTEK.BlackboardSticker.Views
                     // 往编辑器里面添加按钮
                     ListStackPanel.Children.Add(BorderItem);
 
-                    if (!_isAnimationDisabledOnce && MainWindow.Settings.Look.IsAnimationEnhanced)
+                    if (!_isAnimationDisabledOnce && App.GetService<SettingsService>().Settings.Look.IsAnimationEnhanced)
                     {
                         DoubleAnimation opacityAnimation = new()
                         {

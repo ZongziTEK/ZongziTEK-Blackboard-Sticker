@@ -1,4 +1,5 @@
-﻿using System;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -24,13 +25,15 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
     /// </summary>
     public partial class LookSettingsPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public ObservableCollection<MonitorItem> Monitors { get; set; } = new();
 
         public LookSettingsPage()
         {
             InitializeComponent();
 
-            DataContext = MainWindow.Settings.Look;
+            DataContext = SettingsService.Settings.Look;
+            isCurrentWindowChromeDisabled = SettingsService.Settings.Look.IsWindowChromeDisabled;
             LoadMonitors();
         }
 
@@ -78,43 +81,43 @@ namespace ZongziTEK.BlackboardSticker.Pages.SettingsPages
 
         private void ComboBoxMonitor_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            MainWindow.SaveSettings();
-            mainWindow.SwitchLookMode(MainWindow.Settings.Look.LookMode);
+            SettingsService.Save();
+            mainWindow.SwitchLookMode(SettingsService.Settings.Look.LookMode);
         }
 
-        private bool isCurrentWindowChromeDisabled = MainWindow.Settings.Look.IsWindowChromeDisabled;
+        private bool isCurrentWindowChromeDisabled;
         MainWindow mainWindow = Application.Current.MainWindow as MainWindow;
 
         private void ComboBoxTheme_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            MainWindow.SaveSettings();
-            MainWindow.SetTheme();
+            SettingsService.Save();
+            mainWindow.SetTheme();
         }
 
         private void ComboBoxLookMode_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            MainWindow.SaveSettings();
-            mainWindow.SwitchLookMode(MainWindow.Settings.Look.LookMode);
+            SettingsService.Save();
+            mainWindow.SwitchLookMode(SettingsService.Settings.Look.LookMode);
         }
 
         private void SliderWindowScaleMultiplier_ValueChanged(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
         }
 
         private void SliderWindowScaleMultiplier_ValueChangeStart(object sender, RoutedEventArgs e)
         {
-            if (MainWindow.Settings.Look.LookMode != 0) mainWindow.SwitchLookMode(0);
+            if (SettingsService.Settings.Look.LookMode != 0) mainWindow.SwitchLookMode(0);
         }
 
         private void SliderWindowScaleMultiplier_ValueChangeEnd(object sender, RoutedEventArgs e)
         {
-            if (MainWindow.Settings.Look.LookMode != 0) mainWindow.SwitchLookMode(MainWindow.Settings.Look.LookMode);
+            if (SettingsService.Settings.Look.LookMode != 0) mainWindow.SwitchLookMode(SettingsService.Settings.Look.LookMode);
         }
 
         private void ToggleSwitchIsWindowChromeDisabled_Toggled(object sender, RoutedEventArgs e)
         {
-            MainWindow.SaveSettings();
+            SettingsService.Save();
 
             if (ToggleSwitchIsWindowChromeDisabled.IsOn != isCurrentWindowChromeDisabled) MessageBox.Show("此更改需重启黑板贴后生效", "ZongziTEK 黑板贴", MessageBoxButton.OK, MessageBoxImage.Information);
         }

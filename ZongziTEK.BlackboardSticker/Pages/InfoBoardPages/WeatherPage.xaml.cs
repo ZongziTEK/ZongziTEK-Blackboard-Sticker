@@ -1,4 +1,5 @@
-﻿using Newtonsoft.Json;
+﻿using ZongziTEK.BlackboardSticker.Services;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -26,6 +27,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
     /// </summary>
     public partial class WeatherPage : Page
     {
+        private SettingsService SettingsService { get; } = App.GetService<SettingsService>();
         public WeatherPage()
         {
             InitializeComponent();
@@ -42,7 +44,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
             Timer_Tick(null, null);
-            MainWindow.Settings.InfoBoard.PropertyChanged += InfoBoard_PropertyChanged;
+            SettingsService.Settings.InfoBoard.PropertyChanged += InfoBoard_PropertyChanged;
             timer.Start();
         }
 
@@ -72,7 +74,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
 
                         if (currentWeather != null)
                         {
-                            if (lastCityCode != MainWindow.Settings.InfoBoard.WeatherCity)
+                            if (lastCityCode != SettingsService.Settings.InfoBoard.WeatherCity)
                             {
                                 UpdateXiaomiWeather();
                             }
@@ -89,7 +91,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
                 }
 
                 currentWeather = xiaomiWeather.Current;
-                lastCityCode = MainWindow.Settings.InfoBoard.WeatherCity;
+                lastCityCode = SettingsService.Settings.InfoBoard.WeatherCity;
 
                 Dispatcher.BeginInvoke(() =>
                 {
@@ -105,7 +107,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
             {
                 CityCodeToNameConverter cityCodeToNameConverter = new();
 
-                string locationName = ((string)cityCodeToNameConverter.Convert(MainWindow.Settings.InfoBoard.WeatherCity, typeof(string), null, System.Globalization.CultureInfo.CurrentCulture))
+                string locationName = ((string)cityCodeToNameConverter.Convert(SettingsService.Settings.InfoBoard.WeatherCity, typeof(string), null, System.Globalization.CultureInfo.CurrentCulture))
                     .Replace('.', ' ');
                 string weatherName = GetWeatherName(Convert.ToInt32(currentWeather.Weather));
                 int aqiValue = Convert.ToInt32(xiaomiWeather.Aqi.Value);
@@ -201,7 +203,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
                 }
 
                 ImageWeather.Visibility = Visibility.Visible;
-                if (MainWindow.Settings.Look.LookMode == 0)
+                if (SettingsService.Settings.Look.LookMode == 0)
                 {
                     BorderHumidity.Visibility = Visibility.Visible;
                     BorderAqi.Visibility = Visibility.Visible;
@@ -230,7 +232,7 @@ namespace ZongziTEK.BlackboardSticker.Pages
         private void Page_Unloaded(object sender, EventArgs e)
         {
             timer.Stop();
-            MainWindow.Settings.InfoBoard.PropertyChanged -= InfoBoard_PropertyChanged;
+            SettingsService.Settings.InfoBoard.PropertyChanged -= InfoBoard_PropertyChanged;
             ImageWeather.Source = null;
         }
     }
